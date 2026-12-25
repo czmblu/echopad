@@ -1,0 +1,34 @@
+name: iPhone apps
+on:
+  push:
+    paths: ["ios/**", "!ios/**.md", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - run: ls -d /Applications/Xcode*; xcodebuild -version; xcrun simctl list runtimes
+      - name: Build the two unsigned .ipa files
+        run: bash ios/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: ios/build/*.ipa
+          if-no-files-found: error
+      - name: Open both apps in the simulator
+        run: bash ios/build.sh simulator && bash ios/try.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: ios/build/screens/

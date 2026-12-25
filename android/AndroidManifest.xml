@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.czmblu.echopad">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- updates downloaded from EchoPad on the PC: Android asks before installing (from 12 on, at most the first time) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />     <!-- Android 12+: itself only -->
+
+    <!-- Security tab: camera, web page for the phone, lock screen above everything, start after a reboot.
+         Nothing runs until a password is chosen there. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <!-- intercom (18/12/2026): listening and talking from the phone, both off until turned on from the page -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
+    <application
+        android:label="EchoPad"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true"
+        android:theme="@style/Full">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- the QR code shown by EchoPad opens http://<PC>:8765/?k=... : the phone offers to open it here -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" android:host="*" android:port="8765" />
+                <!-- Control served by an Echo Show (Hub.java) -->
+                <data android:scheme="http" android:host="*" android:port="8766" />
+            </intent-filter>
+        </activity>
+
+        <!-- EchoPad Control: a second icon, its own window, upright -->
+        <activity
+            android:name=".ControlActivity"
+            android:label="EchoPad Control"
+            android:icon="@mipmap/ic_control"
+            android:theme="@style/Control"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="io.github.czmblu.echopad.control"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- "Use as home screen" (off until chosen in Settings -> Connect): starts with the device -->
+        <activity-alias
+            android:name=".Home"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
+        <service android:name=".SecurityService" android:exported="false" android:foregroundServiceType="camera|microphone" />
+
+        <!-- invisible: Android only lets a service use the camera if a window started it -->
+        <activity android:name=".WakeActivity" android:exported="false" android:excludeFromRecents="true"
+            android:taskAffinity="" android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name=".Installed" android:exported="false" />
+
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="io.github.czmblu.echopad.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

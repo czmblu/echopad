@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Control</title>
+<link rel="icon" href="/control-192.png">
+<!-- sul telefono (12/12/2026): icona sulla schermata Home, aperta a tutto schermo come un'app -->
+<link rel="apple-touch-icon" sizes="180x180" href="/control-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Control">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#070b10">
+<!-- EchoPad Control (01/12/2026): una pagina servita da EchoPad, aperta in una finestra sua sul PC (prima era una
+     finestra GTK, che su Windows non c'e'). Stato, log, telecomando, interruttori e misuratore di "Hey Echo". -->
+<style>
+  :root { --bg: #070b10; --panel: #0c1620; --line: #1d3442; --text: #bfeaff; --muted: #7f9fb0; --accent: #4fd1ff;
+          --ok: #46e08a; --warn: #ffb35c; --bad: #ff6b6b; --off: #3b5d6e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+               font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; padding: 16px; gap: 10px; user-select: none; }
+  input, textarea { user-select: text; }
+  header { display: flex; align-items: center; gap: 14px; }
+  .ring { width: 42px; height: 42px; border-radius: 50%; border: 3.5px solid var(--accent);
+          box-shadow: 0 0 0 4px rgba(79,209,255,.18); flex: none; }
+  h1 { margin: 0; font-size: 22px; color: var(--accent); }
+  #summary { color: var(--muted); }
+  nav { display: flex; justify-content: center; gap: 0; }
+  nav button { border-radius: 0; padding: 6px 22px; }
+  nav button:first-child { border-radius: 9px 0 0 9px; } nav button:last-child { border-radius: 0 9px 9px 0; }
+  nav button.on { background: rgba(79,209,255,.28); border-color: var(--accent); color: var(--accent); }
+  button { background: rgba(79,209,255,.10); color: var(--text); border: 1px solid rgba(79,209,255,.35);
+           border-radius: 9px; padding: 5px 12px; font: inherit; cursor: pointer; }
+  button:hover { background: rgba(79,209,255,.22); }
+  button:disabled { opacity: .35; cursor: default; }
+  button.main { background: var(--accent); color: var(--bg); font-weight: 700; border-color: var(--accent); }
+  .page { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 8px; overflow: auto; }
+  .page.on { display: flex; }
+  #p-status, #p-echo, #p-camera { width: 100%; max-width: 660px; margin: 0 auto; }      /* in una finestra larga restano centrate */
+  .section { text-transform: uppercase; font-size: 11px; letter-spacing: 2px; color: #6f93a6; margin-top: 8px; }
+  .row { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+         display: flex; align-items: center; gap: 10px; }
+  .row .dot { font-size: 16px; } .row .txt { flex: 1; min-width: 0; }
+  .row .name { font-weight: 700; } .row .detail { color: var(--muted); font-size: 12px; white-space: pre-line; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .off { color: var(--off); }
+  #log { flex: 1; min-height: 90px; overflow: auto; background: #050a0f; border: 1px solid var(--line);
+         border-radius: 10px; padding: 6px 8px; font: 11px/1.45 ui-monospace, Consolas, monospace; color: #cfefff;
+         white-space: pre-wrap; user-select: text; }
+  .btns { display: flex; gap: 8px; } .btns button { flex: 1; padding: 8px; }
+  #panelbox { flex: 1; min-height: 0; display: flex; justify-content: center; }
+  #panelframe { border: 0; border-radius: 10px; background: var(--bg); aspect-ratio: 2 / 1; max-width: 100%;
+                max-height: 100%; width: 100%; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid button { padding: 10px 6px; font-weight: 700; }
+  .grid button.on { background: rgba(79,209,255,.28); border-color: var(--accent); color: var(--accent); }
+  .say { display: flex; gap: 8px; }
+  .say input { flex: 1; background: #050a0f; color: #e8f7ff; border: 1px solid var(--line); border-radius: 9px;
+               padding: 8px 10px; font: inherit; outline: none; }
+  .say input:focus { border-color: var(--accent); }
+  #reply { white-space: pre-line; user-select: text; }
+  canvas { width: 100%; height: 118px; }
+  #attempts { font: 11px/1.5 ui-monospace, Consolas, monospace; color: #9fc3d4; white-space: pre-line; user-select: text; }
+  #missing { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center;
+             text-align: center; gap: 10px; }
+  #missing h2 { color: var(--accent); margin: 0; font-size: 22px; } #missing p { color: var(--muted); max-width: 470px; margin: 0; }
+  body.demo #missing { display: flex; } body.demo .real { display: none !important; }
+  #dlg { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none; align-items: center; justify-content: center; }
+  #dlg.on { display: flex; }
+  #dlg .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; max-width: 420px;
+              text-align: center; display: flex; flex-direction: column; gap: 10px; }
+  #qr { background: #fff; padding: 14px; border-radius: 12px; align-self: center; width: 280px; height: 280px; }
+  #qr svg { width: 100%; height: 100%; }
+  #qrurl { font-weight: 700; word-break: break-all; user-select: text; }
+  #dlg .seg { display: flex; } #dlg .seg button { flex: 1; border-radius: 0; }
+  #dlg .seg button:first-child { border-radius: 9px 0 0 9px; } #dlg .seg button:last-child { border-radius: 0 9px 9px 0; border-left: 0; }
+  #dlg .seg button.on { background: rgba(79,209,255,.28); border-color: var(--accent); color: var(--accent); }
+  /* ---- Camera (12/12/2026) ---- */
+  .seg2 { display: flex; } .seg2 button { flex: 1; border-radius: 0; padding: 8px 6px; }
+  .seg2 button:first-child { border-radius: 9px 0 0 9px; } .seg2 button:last-child { border-radius: 0 9px 9px 0; border-left: 0; }
+  .seg2 button.on { background: rgba(79,209,255,.28); border-color: var(--accent); color: var(--accent); }
+  #cview { position: relative; align-self: center; width: 100%; max-width: 480px; min-height: 120px; flex: none; background: #050a0f; border: 1px solid var(--line);
+           border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  #cview img { display: block; width: 100%; }
+  #cbox { position: absolute; border: 2px solid var(--warn); border-radius: 6px; transition: all .25s; pointer-events: none; }
+  #cbox.hot { border-color: var(--bad); }
+  #cthink { font-size: 17px; font-weight: 700; color: #e8f7ff; } #cthink2 { color: var(--muted); }
+  #cmeter { position: relative; height: 12px; border-radius: 6px; background: #050a0f; border: 1px solid var(--line); margin: 4px 0; }
+  #cmeter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--accent); transition: width .3s; }
+  #cmeter.hot i { background: var(--bad); }
+  #cmeter b { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: #e8f7ff; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .facts div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; min-width: 0; }
+  .facts span { display: block; color: var(--muted); font-size: 12px; } .facts b { overflow-wrap: anywhere; }
+  .cmd { display: flex; gap: 8px; align-items: center; } .cmd code { flex: 1; min-width: 0; background: #050a0f; border: 1px solid var(--line); border-radius: 9px;
+         padding: 8px 10px; font: 12px/1.4 ui-monospace, Consolas, monospace; color: #cfefff; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+  #cqr { background: #fff; padding: 10px; border-radius: 12px; align-self: center; width: 210px; height: 210px; } #cqr svg { width: 100%; height: 100%; display: block; }
+  .phone .facts { grid-template-columns: repeat(2, 1fr); } .phone .facts span { font-size: 13px; }
+  .phone #cphoneqr { display: none; }
+  #p-camera [hidden], #cqr[hidden] { display: none !important; }
+  #msg { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 90vw;
+         background: #14222d; border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; opacity: 0;
+         transition: opacity .2s; pointer-events: none; }
+  #msg.on { opacity: 1; }
+  #homehint, #full, #power, #r-sec, #onlyoff { display: none; }
+  /* ---- dal telefono: accendere e spegnere il PC (16/12/2026) ---- */
+  .phone #power { display: flex; flex-direction: column; gap: 10px; }
+  #pcbox { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  #pctop { display: flex; align-items: center; gap: 12px; } #pctop svg { width: 34px; height: 34px; flex: none; fill: none; stroke: var(--off); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  #pcname { font-size: 19px; font-weight: 700; color: #e8f7ff; } #pchint { color: var(--muted); font-size: 15px; }
+  #power.on #pctop svg { stroke: var(--ok); } #power.mid #pctop svg { stroke: var(--warn); }
+  #pcon { min-height: 54px; font-size: 18px; } #pcon[hidden], #pcoff[hidden] { display: none; }
+  #pcoff { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .phone #pcoff button { padding: 0 2px; font-size: 14px; }
+  body.phone.pcoff .real { display: none !important; }
+  body.phone.pcoff #onlyoff { display: flex; flex-direction: column; gap: 10px; } body.phone.hub #r-sec { display: flex; }
+  #fullnote { display: none; } body.phone.full.virtual #fullnote { display: block; position: fixed; z-index: 6; left: calc(60px + env(safe-area-inset-left)); right: calc(60px + env(safe-area-inset-right));
+      top: calc(10px + env(safe-area-inset-top)); text-align: center; font-size: 13px; color: var(--text); pointer-events: none; }
+
+  /* ---- sul telefono: schede in basso, righe e pulsanti da dito, pannello a tutto schermo ---- */
+  body.phone { font-size: 16px; padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));
+               -webkit-tap-highlight-color: transparent; -webkit-user-select: none; touch-action: manipulation; }
+  .phone nav { order: 9; margin: 0 -14px; border-top: 1px solid var(--line); padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); gap: 8px; }
+  .phone nav button, .phone nav button:first-child, .phone nav button:last-child { flex: 1; min-height: 46px; padding: 0 6px; border-radius: 12px; font-weight: 600; }
+  .phone .page { padding-bottom: 14px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .phone .page > * { flex-shrink: 0; }
+  .phone .row { padding: 12px 14px; } .phone .row .detail, .phone .hint { font-size: 14px; } .phone .section { font-size: 12px; }
+  .phone button { min-height: 44px; border-radius: 11px; }
+  .phone #log { flex: none; height: 190px; font-size: 12px; }
+  .phone .grid { grid-template-columns: repeat(2, 1fr); } .phone .grid button { min-height: 56px; }
+  .phone .say input { font-size: 16px; min-width: 0; }                    /* sotto i 16 px iOS ingrandisce la pagina */
+  .phone #pairbtn, .phone #panelhint, .phone #openpanel { display: none; }
+  .phone.tip #homehint { display: flex; order: -1; }
+  .phone button.sure { background: rgba(255,107,107,.22); border-color: var(--bad); color: #ffd0d0; }
+  .phone.down .needpc { opacity: .4; pointer-events: none; }
+  /* il pannello e' fatto per uno schermo largo: col telefono dritto si gira da solo (phone.html) */
+  body.phone.full #full { display: block; position: fixed; inset: 0; background: #000; z-index: 5; overflow: hidden; }
+  #full > div { position: absolute; top: env(safe-area-inset-top); right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); }
+  #full iframe { border: 0; width: 100%; height: 100%; }
+  #fullclose { position: absolute; z-index: 6; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); width: 44px;
+               border-radius: 50%; background: rgba(7,11,16,.75); padding: 0; opacity: .6; }
+  /* ---- sul telefono, da guardare al volo (18/12/2026): lo stato in grande, il resto in "Details" ---- */
+  /* Sul PC i riquadri richiudibili si vedono aperti come parte della pagina. Niente "display: contents" sul <details>:
+     WebKit (la finestra di Control su Linux, Safari) mette in disordine quello che c'e' dentro (19/12/2026). */
+  details.more > summary { display: none; } details.more { display: block; } .morein { display: flex; flex-direction: column; gap: 8px; }
+  #glance { display: none; }
+  .phone header { padding: 4px 2px 6px; } .phone h1 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .3px; }
+  .phone #summary { font-size: 23px; font-weight: 700; color: #f1fbff; line-height: 1.2; }
+  .phone .ring { width: 46px; height: 46px; border-color: var(--ok); box-shadow: 0 0 0 5px rgba(70,224,138,.16); transition: border-color .3s, box-shadow .3s; }
+  .phone header.warn .ring { border-color: var(--warn); box-shadow: 0 0 0 5px rgba(255,179,92,.16); }
+  .phone header.bad .ring { border-color: var(--bad); box-shadow: 0 0 0 5px rgba(255,107,107,.18); }
+  .phone header.off .ring { border-color: var(--off); box-shadow: none; }
+  .phone .section { text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 700; color: #d6f1ff; margin-top: 10px; }
+  .phone #glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; }
+  .phone .tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 104px; padding: 14px; text-align: left;
+                 background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .phone .tile svg { width: 26px; height: 26px; fill: none; stroke: var(--off); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 8px; }
+  .phone .tile b { font-size: 15px; color: #e8f7ff; } .phone .tile span { font-size: 14px; color: var(--muted); line-height: 1.25; white-space: pre-line; }
+  .phone .tile.ok svg { stroke: var(--ok); } .phone .tile.warn svg { stroke: var(--warn); } .phone .tile.bad svg { stroke: var(--bad); }
+  .phone .tile.warn span { color: var(--warn); } .phone .tile.bad span { color: var(--bad); } .phone .tile.bad { border-color: rgba(255,107,107,.5); }
+  #t-sec { display: none; } .phone.hub #t-sec { display: flex; } .phone.pcoff #glance { grid-template-columns: 1fr; } .phone.pcoff #t-sec { min-height: 0; }
+  .phone #r-sec, body.phone.hub #r-sec { display: none; }
+  .phone details.more { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .phone details.more > summary { display: flex; align-items: center; min-height: 52px; padding: 0 16px; font-weight: 600; cursor: pointer; list-style: none; }
+  .phone details.more > summary::-webkit-details-marker { display: none; }
+  .phone details.more > summary::after { content: ""; margin-left: auto; width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+                                         transform: rotate(45deg); transition: transform .2s; }
+  .phone details.more[open] > summary::after { transform: rotate(-135deg); }
+  .phone .morein { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
+  .phone .morein .section:first-child { margin-top: 0; }
+  .phone .morein .row { background: #091219; }
+  .phone #switches { grid-template-columns: 1fr; gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .phone #switches button { display: flex; align-items: center; min-height: 58px; padding: 0 16px; border: 0; border-radius: 0; background: none;
+                            font-weight: 600; color: #e8f7ff; text-align: left; border-top: 1px solid var(--line); }
+  .phone #switches button:first-child { border-top: 0; }
+  .phone #switches button.on { background: none; color: #e8f7ff; }
+  .phone .lbl { flex: 1; }
+  .phone .tog { position: relative; width: 50px; height: 30px; border-radius: 15px; background: #1b2c37; transition: background .2s; flex: none; }
+  .phone .tog i { position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #9db6c3; transition: transform .2s, background .2s; }
+  .phone #switches button.on .tog { background: var(--accent); } .phone #switches button.on .tog i { transform: translateX(20px); background: #fff; }
+  .tog { display: none; } .phone .tog { display: block; }
+  .phone .facts { grid-template-columns: repeat(3, 1fr); } .phone .facts div { padding: 8px 10px; } .phone .facts span { font-size: 12px; } .phone .facts b { font-size: 14px; }
+  .phone #cthink { font-size: 20px; }
+  @media (prefers-reduced-motion: reduce) { .phone .tog, .phone .tog i, .phone .ring { transition: none; } }
+  @media (min-width: 600px) { .phone .grid { grid-template-columns: repeat(3, 1fr); } .phone header { padding-bottom: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="ring"></div>
+  <div><h1>EchoPad Control</h1><div id="summary">Checking…</div></div>
+</header>
+<nav>
+  <button data-p="status" class="on">Status</button>
+  <button data-p="panel" id="navpanel">Panel</button>
+  <button data-p="echo" id="navecho" class="real">Echo</button>
+  <button data-p="camera" id="navcam" class="real">Camera</button>
+</nav>
+
+<section class="page on" id="p-status">
+  <div id="missing">
+    <h2>EchoPad not connected</h2>
+    <p>EchoPad Control didn't find EchoPad on this PC: it isn't installed, or it has never been started.</p>
+    <p>Install EchoPad to use your tablet, phone or Echo Show as a touch panel. Then open EchoPad Control again.</p>
+    <p>Meanwhile you can try a virtual EchoPad right here. It's only a simulation: nothing you press has any effect on
+       this PC, music and notifications are made up, and there's no Echo voice assistant.</p>
+    <div class="btns" style="width:420px"><button class="main" id="trydemo">Try the virtual EchoPad</button>
+      <button id="howto">How to install EchoPad</button></div>
+    <label class="hint" id="autoupd" hidden><input type="checkbox" id="autoupdbox"> Update automatically (checks GitHub once in a while)</label>
+    <div class="hint" id="ctlver"></div>
+  </div>
+  <div id="power"><div id="pcbox">
+    <div id="pctop"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg>
+      <div role="status"><div id="pcname">The PC</div><div id="pchint">…</div></div></div>
+    <button class="main" id="pcon" hidden>Turn on the PC</button>
+    <div id="pcoff" hidden><button data-do="lock">Lock</button><button data-do="suspend">Sleep</button><button data-do="reboot">Restart</button><button data-do="poweroff">Turn off</button></div>
+  </div></div>
+  <div id="onlyoff"><button id="tryvirtual">Open the virtual EchoPad</button>
+    <div class="hint">A simulation: it works with the PC off, and nothing you press has any effect.</div></div>
+  <div class="row" id="r-sec"><span class="dot">●</span><div class="txt"><div class="name">Security</div><div class="detail">…</div></div><button id="secopen">Open</button></div>
+  <div id="glance">
+    <button class="tile real" id="t-echo" data-go="echo"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Echo</b><span>…</span></button>
+    <button class="tile" id="t-sec"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/></svg><b>Security</b><span>…</span></button>
+    <button class="tile real" id="t-dev"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="9" rx="1.5"/><rect x="17" y="8" width="5" height="11" rx="1.2"/><path d="M6 19h6"/></svg><b>Devices</b><span>…</span></button>
+  </div>
+  <details class="more real" id="more"><summary>Details</summary><div class="morein">
+  <div class="section real">Running now</div>
+  <div class="row real" id="r-server"><span class="dot">●</span><div class="txt"><div class="name">EchoPad server</div><div class="detail">…</div></div><button data-a="restart">Restart</button></div>
+  <div class="row real" id="r-echo"><span class="dot">●</span><div class="txt"><div class="name">Echo, the voice assistant</div><div class="detail">…</div></div><button data-a="restart_echo">Restart</button></div>
+  <div class="row real" id="r-answer"><span class="dot">●</span><div class="txt"><div class="name">Echo answers</div><div class="detail">…</div></div></div>
+  <div class="row real" id="r-devices"><span class="dot">●</span><div class="txt"><div class="name">Connected devices</div><div class="detail">…</div></div></div>
+  <div class="row real" id="r-adb"><span class="dot">●</span><div class="txt"><div class="name">Echo Show over ADB</div><div class="detail">…</div></div><button data-a="adb">Reconnect</button></div>
+  <div class="row real" id="r-adbnew" style="display:none"><span class="dot warn">●</span><div class="txt"><div class="name">New device on the USB cable</div><div class="detail">…</div></div><button id="adbyes">It's my Echo Show</button></div>
+  <div class="row real" id="r-tabs"><span class="dot">●</span><div class="txt"><div class="name">Panel tabs</div><div class="detail">…</div></div></div>
+  <div class="section real" style="display:flex;align-items:center">Log · last 50 messages<span style="flex:1"></span><button id="clearlog">Clear</button></div>
+  <div id="log" class="real"></div>
+  </div></details>
+  <div class="row real" id="homehint"><div class="txt"><div class="name">Keep it as an app</div><div class="detail" id="homehow"></div></div><button id="tipok">OK</button></div>
+  <div class="btns real"><button class="main" id="pairbtn">Connect a device</button><button id="openpanel">Open the panel</button></div>
+</section>
+
+<section class="page" id="p-panel">
+  <div id="panelbox"><iframe id="panelframe" title="EchoPad panel"></iframe></div>
+  <div class="hint" id="panelhint">Use it with the mouse like on the tablet. The tab you open here opens on the Echo Show and your
+    other devices too (on a device: Settings → Connect → Follow the PC).</div>
+</section>
+
+<section class="page" id="p-echo">
+  <div class="section">Quick switches</div>
+  <div class="grid needpc" id="switches"></div>
+  <div class="hint" id="swhint"></div>
+  <div class="echoonly section">Talk to Echo by typing</div>
+  <div class="echoonly say needpc"><input id="sayin" placeholder="Set a timer for 5 minutes" maxlength="300"><button class="main" id="saybtn">Send</button></div>
+  <div class="echoonly hint" id="reply">Echo runs it as if you said it, and answers out loud.</div>
+  <details class="more echoonly" id="moremeter"><summary>"Hey Echo" check</summary><div class="morein">
+  <div class="echoonly section">"Hey Echo" meter</div>
+  <canvas class="echoonly" id="meter" width="900" height="118"></canvas>
+  <div class="echoonly hint" id="meternote"></div>
+  <div class="echoonly section">Last wake attempts</div>
+  <div class="echoonly" id="attempts">None yet: say "Hey Echo".</div>
+  </div></details>
+</section>
+
+<section class="page" id="p-camera">
+  <div id="cview"><img id="cimg" alt="Live picture" hidden><div id="cbox" hidden></div><button id="clook">Show the camera</button></div>
+  <button id="chide" hidden style="align-self:center">Hide the camera</button>
+  <div class="section">What Security thinks</div>
+  <div role="status"><div id="cthink">…</div><div id="cthink2"></div></div>
+  <div id="cmove"><div id="cmeter"><i></i><b></b></div><div class="hint" id="cmeternote"></div></div>
+  <div class="facts" id="cfacts"></div>
+  <details class="more" id="morecam"><summary>Connection and webcam</summary><div class="morein">
+  <div class="section">Connection</div>
+  <div class="row" id="r-cam"><span class="dot">●</span><div class="txt"><div class="name">Device's camera</div><div class="detail">…</div></div><button id="clink">Connect</button></div>
+  <div class="row" id="r-cphone"><span class="dot">●</span><div class="txt"><div class="name">Phone's camera</div><div class="detail">…</div></div></div>
+  <div class="section">Webcam of the PC</div>
+  <div class="row" id="r-cweb"><span class="dot">●</span><div class="txt"><div class="name">"EchoPad Camera"</div><div class="detail">…</div></div><button class="main" id="cweb">Turn on</button></div>
+  <div id="cset" style="display:flex;flex-direction:column;gap:8px">
+    <div class="seg2" data-k="source"><button data-v="device">Device's camera</button><button data-v="phone">Phone's camera</button></div>
+    <div class="seg2" data-k="fit"><button data-v="fill">Fill the frame</button><button data-v="whole">Whole picture</button></div>
+  </div>
+  <div id="cmod" hidden style="display:flex;flex-direction:column;gap:8px"><div class="hint">Once, on the PC: these commands create the virtual webcam, now and after every restart.</div></div>
+  <div class="section">Use a phone as webcam</div>
+  <div class="hint" id="cphow"></div>
+  <button class="main" id="cpopen" hidden>Use this phone's camera</button>
+  <div id="cphoneqr" style="display:flex;flex-direction:column"><div id="cqr" hidden></div></div>
+  <div id="chttps" hidden style="display:flex;flex-direction:column;gap:8px"></div>
+  </div></details>
+</section>
+
+<div id="dlg"><div class="box">
+  <div style="font-weight:700;font-size:16px">Connect a device</div>
+  <div class="seg" data-k="page"><button data-v="panel">EchoPad</button><button data-v="control">Control for phones</button></div>
+  <div class="seg" data-k="where"><button data-v="home">At home</button><button data-v="away">Anywhere</button></div>
+  <div id="qr"></div>
+  <div class="hint" id="qrhow"></div>
+  <div id="qrurl"></div>
+  <div class="hint">Anyone with this address can control this PC: don't share it.</div>
+  <button class="main" id="dlgclose">Done</button>
+</div></div>
+
+<div id="full"><div><iframe id="fullframe" title="EchoPad panel"></iframe></div><button id="fullclose" aria-label="Close the panel">✕</button></div>
+<div id="fullnote"></div>
+<div id="msg" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+  var PHONE = ["127.0.0.1", "localhost", "[::1]"].indexOf(location.hostname) < 0;     // aperta da un altro dispositivo
+  document.body.classList.toggle("phone", PHONE);
+  if (!PHONE) document.querySelectorAll("details.more").forEach(function (d) { d.open = true; });       // sul PC si vede tutto come prima
+  var TOKEN = new URLSearchParams(location.search).get("k") || "";
+  var SITE = "https://czmblu.github.io/echopad/";
+  var st = null, page = "status", panelLoaded = false, logCleared = 0, waiting = null, meterHold = 0, lastMeter = null;
+  var SWITCHES = [["mic", "Microphone", true], ["private", "Private", true], ["night", "Night", true],
+                  ["quiet", "Quiet", true], ["dnd", "Do not disturb", true], ["offline", "Offline mode", false]];
+  var KIND = { app: "EchoPad app", iphone: "iPhone / iPad", browser: "browser" };
+  var TAB_NAMES = { pad: "EchoPad", notif: "Notifications", music: "Music", timers: "Timers", weather: "Weather",
+                    info: "Info", obs: "OBS", games: "Games", pc: "PC", routines: "Routines", play: "Game",
+                    recs: "Recordings", agenda: "Agenda", assistant: "Echo" };
+
+  function $(id) { return document.getElementById(id); }
+  function api(path, method, body) {
+    return fetch(path, { method: method || "GET", headers: { "X-Token": TOKEN, "Content-Type": "application/json" },
+                         body: typeof body === "string" ? body : body ? JSON.stringify(body) : undefined }).then(function (r) { return r.json(); });
+  }
+  var msgT = 0;
+  function say(t) {
+    $("msg").textContent = t; $("msg").classList.add("on");
+    clearTimeout(msgT); msgT = setTimeout(function () { $("msg").classList.remove("on"); }, 3500);
+  }
+  function echoBtn(t) { var b = $("r-echo").querySelector("button"); if (!b.classList.contains("sure")) b.textContent = t; }
+  function setRow(id, cls, detail, show) {
+    var r = $(id);
+    if (show === false) { r.style.display = "none"; return; }
+    r.style.display = "";
+    var d = r.querySelector(".dot");
+    d.className = "dot " + cls;
+    r.querySelector(".detail").textContent = detail;
+  }
+
+  // ---- pagine ----
+  function show(p) {
+    if (p === "panel" && PHONE) { fullPanel(true); return; }
+    page = p;
+    document.querySelectorAll("nav button").forEach(function (b) { b.classList.toggle("on", b.dataset.p === p); });
+    document.querySelectorAll(".page").forEach(function (s) { s.classList.toggle("on", s.id === "p-" + p); });
+    var f = $("panelframe");
+    if (p === "panel" && !panelLoaded) {
+      f.src = "/?k=" + encodeURIComponent(TOKEN) + (st && st.demo ? "" : "&remote=1");
+      panelLoaded = true;
+    }
+    if (p !== "camera") look(false); else camPoll();
+    if (p !== "panel" && panelLoaded) {     // fuori dalla pagina Panel il pannello si ferma
+      f.src = "about:blank";
+      panelLoaded = false;
+    }
+  }
+  function fullPanel(on) {            // il pannello vero, senza fare da telecomando agli altri dispositivi
+    var k = "k=" + encodeURIComponent(TOKEN), src = "/?phone=1&" + k, fake = false;
+    if (st && st.hub) {                   // Control servito dall'Echo Show: il pannello vero sta sul PC, e si usa solo da casa
+      fake = st.pc !== "on" || st.home === false;
+      src = fake ? "/virtual?" + k : "http://" + (/^100\./.test(location.hostname) && st.vpn ? st.vpn : st.lan) + ":" + st.port + "/?phone=1&" + k;
+    }
+    document.body.classList.toggle("virtual", on && fake);
+    $("fullnote").textContent = st && st.pc === "on" ? "Virtual EchoPad: the real one works on your home Wi‑Fi" : "Virtual EchoPad: the PC is off";
+    document.body.classList.toggle("full", on);
+    $("fullframe").src = on ? src : "about:blank";
+  }
+  $("tryvirtual").addEventListener("click", function () { fullPanel(true); });
+
+  // ---- accendere e spegnere il PC (16/12/2026) ----
+  var going = { text: "", at: 0 };        // spegnimento o riavvio appena chiesto: EchoPad si ferma prima del PC
+  var asked = 0;                          // quando si e' premuto "Turn on": finche' non si accende lo si dice subito
+  function pcRender(s) {
+    var pc = s.hub ? s.pc : "on", box = $("power"), t = "The PC is on", h = "";
+    if (pc === "off" && Date.now() - asked < 8000) pc = "starting";
+    if (pc === "off") {
+      t = "The PC is off";
+      h = !s.wake ? "Turn it on by hand once: the Echo Show has to learn how to wake it."
+        : s.tried >= 0 ? "It didn't start. Check that it has power, and that its BIOS lets the network turn it on (Wake on LAN, or Power On By PCI‑E)."
+        : s.wol === false ? "Its network card says it can't be woken up, but you can try." : "You can turn it on from here.";
+    } else if (pc === "starting") { t = "Turning on…"; h = "It takes about a minute."; }
+    else if (pc === "login" && Date.now() - going.at < 60000) t = going.text;
+    else if (pc === "login") { t = "The PC is on"; h = "EchoPad isn't running yet: it starts after you log in on the PC."; }
+    else if (pc === "none") { t = "No PC yet"; h = "Connect EchoPad on the Echo Show to the PC first."; }
+    else if (s.home === false) h = "You're away from home: the panel is the virtual one.";
+    box.className = pc === "on" ? "on" : pc === "starting" || pc === "login" ? "mid" : "";
+    $("pcname").textContent = t; $("pchint").textContent = h; $("pchint").hidden = !h;
+    $("pcon").hidden = pc !== "off" || !s.wake; $("pcoff").hidden = pc !== "on";
+    var off = !!s.hub && pc !== "on";
+    document.body.classList.toggle("pcoff", off); document.body.classList.toggle("hub", !!s.hub);
+    if (s.hub) {
+      var c = s.security || {};
+      setRow("r-sec", !c.on ? "off" : c.armed ? "warn" : "ok", !c.on ? "Off on the Echo Show" : c.armed ? "Alarm on" : "Alarm off");
+      tile("t-sec", !c.on ? "off" : c.armed ? "warn" : "ok", !c.on ? "Off" : c.armed ? "Alarm on" : "Alarm off");
+      $("secopen").hidden = !c.on;
+    }
+    if (off && page !== "status") show("status");
+    if (off) { $("summary").textContent = t; mood(pc === "off" || pc === "none" ? "off" : "warn"); }
+    return off;
+  }
+  $("t-sec").addEventListener("click", function () { if (!$("secopen").hidden) $("secopen").click(); });
+  $("t-echo").addEventListener("click", function () { show("echo"); });
+  $("t-dev").addEventListener("click", function () { $("more").open = true; $("r-devices").scrollIntoView({ behavior: "smooth", block: "center" }); });
+  $("secopen").addEventListener("click", function () { location.href = "http://" + location.hostname + ":8780/"; });
+  $("pcon").addEventListener("click", function () {
+    asked = Date.now(); going.at = 0;
+    if (st) pcRender(st);
+    api("/api/control/wake", "POST").then(function (j) { if (!j.ok) { asked = 0; say(j.error || "Couldn't do it"); } poll(); }).catch(function () { asked = 0; say("The Echo Show didn't answer"); });
+  });
+  document.querySelectorAll("#pcoff button").forEach(function (b) {
+    var was = b.textContent;
+    b.addEventListener("click", function () {
+      if (b.dataset.do !== "lock" && !b.classList.contains("sure")) {            // due tocchi, tranne il blocco dello schermo
+        b.classList.add("sure"); b.textContent = "Sure?";
+        setTimeout(function () { b.classList.remove("sure"); b.textContent = was; }, 3000);
+        return;
+      }
+      b.classList.remove("sure"); b.textContent = was; b.disabled = true;
+      api("/api/control/power?do=" + b.dataset.do, "POST").then(function (j) {
+        if (j.ok && b.dataset.do !== "lock") going = { text: j.text || "Turning off…", at: Date.now() };
+        say(j.ok ? j.text || "Done" : j.error || "Couldn't do it");
+      }).catch(function () { say("The PC didn't answer"); }).then(function () { setTimeout(function () { b.disabled = false; poll(); }, 2500); });
+    });
+  });
+  $("fullclose").addEventListener("click", function () { fullPanel(false); });
+  document.querySelectorAll("nav button").forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.p); }); });
+  $("openpanel").addEventListener("click", function () { show("panel"); });
+  $("trydemo").addEventListener("click", function () { show("panel"); });
+  $("howto").addEventListener("click", function () { window.open(SITE, "_blank"); });
+
+  // ---- stato ----
+  var pageVer = null;
+  function render(s) {
+    if (s.ver) { if (pageVer && pageVer !== s.ver) { location.reload(); return; } pageVer = s.ver; }      // EchoPad aggiornato sul PC
+    st = s;
+    document.body.classList.remove("down");
+    if (PHONE && pcRender(s)) return;
+    document.body.classList.toggle("demo", !!s.demo);
+    $("navpanel").textContent = s.demo ? "Virtual EchoPad" : "Panel";
+    if (s.demo) {
+      $("summary").textContent = "EchoPad not connected";
+      $("ctlver").textContent = "EchoPad Control " + s.version;
+      $("panelhint").textContent = "Virtual EchoPad: a simulation. Nothing you press has any effect on this PC, and music and notifications are made up.";
+      if (s.control_only) { $("autoupd").hidden = false; $("autoupdbox").checked = !!s.autoupdate; }
+      return;
+    }
+    var problems = [];
+    setRow("r-server", "ok", "Running on port " + s.port + " · version " + s.version + (s.offline ? " · offline mode" : "") +
+           (s.wayland ? " · Wayland" : "") + (s.windows ? " · Windows" : ""));
+    var e = s.assistant;
+    $("navecho").textContent = e ? "Echo" : "Controls";
+    setRow("r-echo", "off", "", !!e);
+    setRow("r-answer", "off", "", !!e);
+    if (e) {
+      if (e.active) {
+        var flags = ["private", "night", "quiet"].filter(function (f) { return e[f]; });
+        setRow("r-echo", e.mic ? "ok" : "warn", (e.mic ? "Listening for \"Hey Echo\"" : "Microphone off") +
+               (flags.length ? " · " + flags.map(function (f) { return f[0].toUpperCase() + f.slice(1) + " mode"; }).join(", ") : ""));
+        echoBtn("Restart");
+      } else {
+        setRow("r-echo", "bad", "Stopped");
+        echoBtn("Start");
+        problems.push("Echo is stopped");
+      }
+      var silent = e.active && e.ago !== null && e.ago >= 120;
+      if (e.answers) setRow("r-answer", "ok", "Yes, last sign of life " + e.ago + " s ago");
+      else if (e.active) { setRow("r-answer", silent ? "bad" : "warn", silent ? "No: silent for " + Math.floor(e.ago / 60) + " min" : "Starting up…");
+                           if (silent) problems.push("Echo isn't answering"); }
+      else setRow("r-answer", "off", "No: Echo is stopped");
+    }
+    var cl = s.clients || [];
+    if (cl.length) {
+      setRow("r-devices", cl.some(function (c) { return c.ago < 15; }) ? "ok" : "warn", cl.map(function (c) {
+        var label = c.echo ? "Echo Show" : (KIND[c.kind] || "device");
+        if (c.control) label += ", Control";
+        if (c.away) label += ", via Tailscale";
+        if (c.app) label += c.echo ? " (app " + c.app + ")" : " " + c.app;
+        var when = c.ago < 15 ? "now" : c.ago >= 60 ? Math.floor(c.ago / 60) + " min ago" : c.ago + " s ago";
+        return label + " · " + c.ip + " · " + when + (c.speaker ? " · speaks" : "");
+      }).join("\n"));
+    } else setRow("r-devices", "off", PHONE ? "No device connected" : "No device connected. Use \"Connect a device\" below.");
+    // 19/12/2026: un dispositivo sul cavo si usa solo dopo averlo confermato qui (poteva essere un telefono)
+    var nu = s.adb && s.adb.new_usb && s.adb.new_usb[0];
+    adbNew = nu ? nu.serial : null;
+    setRow("r-adbnew", "warn", nu ? nu.model + " — EchoPad uses it only if you confirm it's the Echo Show" : "", !!nu);
+    setRow("r-adb", s.adb && s.adb.ok ? "ok" : "warn", s.adb ? (s.adb.link === "usb" ? "USB cable" : s.adb.ip) + ": " + (s.adb.ok ? "connected" : "not connected") : "", !!s.adb);
+    var mods = s.modules || {}, off = Object.keys(mods).filter(function (k) { return mods[k] === false || mods[k] === "inactive"; });
+    var on = Object.keys(mods).length - off.length;
+    setRow("r-tabs", "ok", off.length ? on + " on · off: " + off.map(function (k) { return TAB_NAMES[k] || k; }).join(", ") : "All " + on + " on");
+    $("summary").textContent = problems.length ? problems.join(" · ") : "Everything is running";
+    if (PHONE) glance(s, e, cl, problems);
+    // log
+    var lines = (s.log || []).slice(logCleared ? -Math.max(0, s.log.length - logCleared) : 0);
+    var box = $("log"), atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
+    box.textContent = lines.map(function (l) { return l.t + "  " + l.who + "  " + l.text; }).join("\n");
+    if (atEnd) box.scrollTop = box.scrollHeight;
+    $("attempts").textContent = (s.attempts || []).length ? s.attempts.join("\n") : "None yet: say \"Hey Echo\".";
+    renderSwitches();
+  }
+  // ---- i riquadri del telefono (18/12/2026) ----
+  var opened = false;
+  function tile(id, cls, text) { var t = $(id); t.className = "tile " + cls + (t.classList.contains("real") ? " real" : ""); t.querySelector("span").textContent = text; }
+  function mood(cls) { document.querySelector("header").className = cls; }
+  function glance(s, e, cl, problems) {
+    if (!e) $("t-echo").style.display = "none";
+    else {
+      $("t-echo").style.display = "";
+      var flags = ["private", "night", "quiet", "dnd"].filter(function (f) { return e[f]; }).map(function (f) { return f === "dnd" ? "Do not disturb" : f[0].toUpperCase() + f.slice(1); });
+      tile("t-echo", !e.active ? "bad" : !e.answers && e.ago >= 120 ? "bad" : e.mic ? "ok" : "warn",
+           !e.active ? "Stopped" : !e.answers && e.ago >= 120 ? "Not answering" : (e.mic ? "Listening" : "Mic off") + (flags.length ? "\n" + flags.join(", ") : ""));
+    }
+    var now = cl.filter(function (c) { return c.ago < 60; }).length;
+    tile("t-dev", now ? "ok" : "off", now ? now + (now > 1 ? " connected" : " connected") : "None right now");
+    $("t-dev").style.display = document.body.classList.contains("hub") ? "none" : "";
+    mood(problems.length ? "bad" : "");
+    if (problems.length && !opened) { $("more").open = true; opened = true; }
+    if (!problems.length) opened = false;
+  }
+  function serverDown() {
+    st = null;
+    document.body.classList.add("down");
+    if (PHONE) {
+      if (document.body.classList.contains("hub")) {
+        $("summary").textContent = "Can't reach the Echo Show"; mood("bad");
+        $("pcname").textContent = "No answer"; $("pchint").hidden = false; $("power").className = ""; $("pcon").hidden = $("pcoff").hidden = true;
+        $("pchint").textContent = "Away from home, turn on Tailscale on this phone.";
+        return;
+      }
+      $("power").className = ""; $("pcname").textContent = "The PC isn't answering"; $("pcoff").hidden = true;
+      $("summary").textContent = "Can't reach the PC"; mood("bad");
+      setRow("r-server", "bad", "Check that the PC is on. Away from home, turn on Tailscale on this phone.");
+      return;
+    }
+    $("summary").textContent = "EchoPad isn't answering";
+    setRow("r-server", "bad", "Not running: start it again from the apps menu (EchoPad Control starts it)");
+  }
+  var polling = 0;
+  function poll() {
+    if (document.hidden || document.body.classList.contains("full") || Date.now() - polling < 9000) return;
+    polling = Date.now();
+    var stop = new AbortController(), t = setTimeout(function () { stop.abort(); }, 8000);      // da fuori la rete puo' restare appesa
+    fetch("/api/control/state", { headers: { "X-Token": TOKEN }, signal: stop.signal })
+      .then(function (r) { return r.json(); }).then(function (s) { clearTimeout(t); polling = 0; render(s); })
+      .catch(function () { clearTimeout(t); polling = 0; serverDown(); });
+  }
+  document.addEventListener("visibilitychange", poll);
+  setInterval(poll, 2000);
+  poll();
+  $("clearlog").addEventListener("click", function () { logCleared = st && st.log ? st.log.length : 0; $("log").textContent = ""; });
+
+  var adbNew = null;
+  $("adbyes").addEventListener("click", function () {
+    if (!adbNew) return;
+    api("/api/control/adb_usb?serial=" + encodeURIComponent(adbNew), "POST").then(function (j) {
+      say(j.ok ? "Done: EchoPad uses the cable" : j.error || "Couldn't do it"); poll();
+    });
+  });
+  // ---- pulsanti delle righe ----
+  document.querySelectorAll(".row button[data-a]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (PHONE && b.dataset.a !== "adb" && !b.classList.contains("sure")) {        // col dito si sbaglia: due tocchi
+        var was = b.textContent;
+        b.classList.add("sure"); b.textContent = "Sure?";
+        setTimeout(function () { if (b.classList.contains("sure")) { b.classList.remove("sure"); b.textContent = was; } }, 3000);
+        return;
+      }
+      if (b.classList.contains("sure")) { b.classList.remove("sure"); b.textContent = "Restart"; }
+      b.disabled = true;
+      api("/api/control/" + b.dataset.a, "POST").then(function (j) {
+        say(j.ok ? "Done" : j.error || "Couldn't do it");
+      }).catch(function () { say("The PC didn't answer"); }).then(function () { setTimeout(function () { b.disabled = false; poll(); }, 2500); });
+    });
+  });
+
+  // ---- Camera (12/12/2026): cosa vede la telecamera, cosa pensa Security, webcam del PC ----
+  var cam = null, looking = false, lastFrame = -1, camBusy = 0, qrFor = null;
+  function setText(id, t) { if ($(id).textContent !== t) $(id).textContent = t; }
+  function camPoll() {
+    if (page !== "camera" || document.hidden || document.body.classList.contains("full") || Date.now() - camBusy < 9000) return;
+    camBusy = Date.now();
+    api("/api/control/camera").then(function (c) { camBusy = 0; cam = c; camRender(c); }).catch(function () { camBusy = 0; });
+  }
+  setInterval(camPoll, 1000);
+  function look(on) {                    // guardare accende la telecamera: solo se lo si chiede, e finche' la scheda e' aperta
+    if (looking === on) return;
+    looking = on;
+    $("chide").hidden = !on; $("clook").hidden = on;
+    if (on) frame(); else { $("cimg").hidden = $("cbox").hidden = true; }
+  }
+  function frame() {
+    if (!looking) return;
+    if (document.hidden) { setTimeout(frame, 500); return; }
+    fetch("/api/control/camera/live.jpg?after=" + lastFrame, { headers: { "X-Token": TOKEN } }).then(function (r) {
+      if (!r.ok) throw 0;
+      lastFrame = +r.headers.get("X-Frame");
+      return r.blob();
+    }).then(function (b) {
+      var u = URL.createObjectURL(b), im = $("cimg");
+      im.onload = im.onerror = function () { URL.revokeObjectURL(u); im.hidden = !looking; frame(); };
+      im.src = u;
+    }).catch(function () { setTimeout(frame, 1200); });
+  }
+  $("clook").addEventListener("click", function () { look(true); });
+  $("chide").addEventListener("click", function () { look(false); });
+  function think(s) {                    // [frase, spiegazione]
+    var save = s.armed ? "" : s.manual ? "It's recording because you asked." : "The alarm is off: nothing is saved.";
+    if (s.problem) return [s.problem, ""];
+    if (s.armed && s.wait > 0) return ["The alarm starts in " + s.wait + " s", "Time to leave the room."];
+    if (!s.open) return ["The camera is off", s.armed ? "The alarm is on: it should start again by itself." : "It isn't looking at anything. " + save];
+    if (s.light >= 0 && s.light < 14) return ["It's too dark", "The camera can hardly see, so it can't notice movement."];
+    if (s.jump) return ["The light of the whole room changed", "That doesn't count as movement."];
+    if (s.motion >= s.need) return ["Something is moving", s.armed ? (s.recording ? "It's recording a clip" : "It records if it goes on") + (s.alerts ? " and alerts your phone." : ".") : save];
+    if (s.motion > 0) return ["Almost still", "A small change, under the threshold: it doesn't count. " + save];
+    return ["Nothing is moving", s.armed ? "The alarm is on and watching." : save];
+  }
+  function ago(s) { return s < 0 ? "none yet" : s < 60 ? s + " s ago" : s < 3600 ? Math.floor(s / 60) + " min ago" : Math.floor(s / 3600) + " h ago"; }
+  function camRender(c) {
+    var s = c.state, w = c.webcam;
+    if (!s) look(false);
+    $("clook").disabled = !s;
+    $("clook").textContent = c.linked ? "Show the camera" : "Connect the camera first";
+    var t = s ? think(s) : [c.linked ? "No answer from the device" : "Not connected", c.linked ? c.error : "Press Connect below, with EchoPad unlocked on the device."];
+    setText("cthink", t[0]); setText("cthink2", t[1]);
+    var seeing = !!(s && s.open), hot = seeing && s.motion >= s.need;
+    $("cmove").hidden = !seeing; $("cfacts").hidden = !s;
+    if (seeing) {                        // la soglia sta a meta' barra
+      $("cmeter").classList.toggle("hot", hot);
+      $("cmeter").firstChild.style.width = Math.min(100, s.motion / s.need * 50) + "%";
+      setText("cmeternote", "Movement: " + s.motion + "% of the picture. It counts from " + (+s.need.toFixed(2)) + "% (sensitivity " + s.sens + " of 5).");
+    }
+    var b = seeing && looking && !$("cimg").hidden && s.box;
+    $("cbox").hidden = !b;
+    if (b) {
+      var x = $("cbox").style;
+      x.left = b[0] + "%"; x.top = b[1] + "%"; x.width = b[2] - b[0] + "%"; x.height = b[3] - b[1] + "%";
+      $("cbox").classList.toggle("hot", hot);
+    }
+    if (s) {
+      var f = [["Alarm", s.armed ? "On" : "Off"], ["Light", !seeing || s.light < 0 ? "–" : (s.light < 14 ? "Too dark" : s.light < 50 ? "Dim" : s.light > 225 ? "Very bright" : "Good") + " (" + Math.round(s.light / 2.55) + "%)"],
+        ["Last movement", ago(s.moved)], ["Camera", s.open ? "On · " + s.fps + " fps" : "Off"], ["Recording", s.recording ? "Yes" : "No"],
+        ["Clips", s.clips + " · " + s.used + " of " + s.max + " MB"], ["Alerts", s.alerts ? "On" + (s.sent ? " · last: " + s.sent : "") : "Off"],
+        ["EchoPad there", s.locked ? "Locked" : "Unlocked"], ["Temperature", s.temp + " °C"]];
+      var h = $("cfacts");
+      if (!h.children.length) f.forEach(function () { h.insertAdjacentHTML("beforeend", "<div><span></span><b></b></div>"); });
+      f.forEach(function (v, i) { var d = h.children[i]; if (d.firstChild.textContent !== v[0]) d.firstChild.textContent = v[0]; if (d.lastChild.textContent !== v[1]) d.lastChild.textContent = v[1]; });
+    }
+    setRow("r-cam", s ? "ok" : c.linked ? "bad" : c.asking ? "warn" : "off",
+      c.asking ? "Asking the device…" : s ? c.model + " · " + c.ip + " · app " + s.ver + (s.pc ? " · sending video to a PC" : "") : c.error || (c.linked ? "It isn't answering" : "Not connected to this PC"));
+    $("clink").textContent = c.linked ? "Disconnect" : "Connect";
+    $("clink").disabled = c.asking;
+    setRow("r-cphone", c.phone.on ? "ok" : "off", c.phone.on ? "Sending its camera · " + c.phone.fps + " fps" : "No phone is sending its camera");
+    // webcam
+    var WHY = { windows: "Only on Linux for now", ffmpeg: "Install ffmpeg on the PC first", module: "Not set up on this PC yet", permission: "This user can't write to the virtual webcam" };
+    setRow("r-cweb", w.on ? (w.fps ? "ok" : "warn") : "off", w.why ? WHY[w.why] : w.on ? (w.fps ? w.fps + " fps · 1280×720" : w.error || "Waiting for the picture…") +
+      "\n" + (w.users.length ? "Used by " + w.users.join(", ") : "No program is using it: choose \"EchoPad Camera\" in Discord, OBS or the browser")
+      : w.error || "Off. Turn it on, then choose it in Discord, OBS or the browser");
+    $("cweb").disabled = !!w.why; $("cweb").textContent = w.on ? "Turn off" : "Turn on"; $("cweb").classList.toggle("main", !w.on);
+    $("cset").hidden = !!w.why; $("cmod").hidden = w.why !== "module";
+    document.querySelectorAll("#cset button").forEach(function (b) { var on = w[b.parentNode.dataset.k] === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    // telefono
+    var p = c.phone;
+    $("chttps").hidden = !!p.url;
+    $("cpopen").hidden = !(PHONE && p.url);
+    $("cphow").textContent = p.url ? (PHONE ? "It opens a page that sends this phone's camera to the PC." : "With Tailscale on, scan this code with the phone's camera, then press Start.")
+      : "Browsers give a page the camera only over a secure connection (https). Tailscale adds it, only for your own devices. Once, on the PC:";
+    if (p.url && qrFor !== p.url) {
+      qrFor = p.url;
+      if (!PHONE) api("/api/qr", "POST", p.url).then(function (d) { $("cqr").innerHTML = d.svg || ""; $("cqr").hidden = !d.svg; }).catch(function () { qrFor = null; });
+    } else if (!p.url) { $("cqr").hidden = true; qrFor = null; }
+    if (!$("chttps").children.length) {
+      $("chttps").insertAdjacentHTML("beforeend", "<div class=\"hint\">1. The PC's name in Tailscale ends up in a public list of certificates: pick one that says nothing about you.</div>");
+      command("chttps", "sudo tailscale set --hostname=echopad");
+      $("chttps").insertAdjacentHTML("beforeend", "<div class=\"hint\">2. On login.tailscale.com, under DNS, press Enable HTTPS.</div><div class=\"hint\">3. Then:</div>");
+      command("chttps", "sudo tailscale serve --bg " + p.port);
+      command("cmod", "echo v4l2loopback | sudo tee /etc/modules-load.d/echopad-camera.conf");
+      command("cmod", "echo 'options v4l2loopback devices=1 exclusive_caps=1 card_label=\"EchoPad Camera\"' | sudo tee /etc/modprobe.d/echopad-camera.conf");
+      command("cmod", "sudo modprobe v4l2loopback");
+    }
+  }
+  function command(box, text) {
+    var d = document.createElement("div"), k = document.createElement("code"), b = document.createElement("button");
+    d.className = "cmd"; k.textContent = text; b.textContent = "Copy";
+    b.addEventListener("click", function () {
+      var r = document.createRange(); r.selectNodeContents(k); getSelection().removeAllRanges(); getSelection().addRange(r);
+      b.textContent = document.execCommand("copy") ? "Copied" : "Selected"; setTimeout(function () { b.textContent = "Copy"; }, 2000);
+    });
+    d.append(k, b); $(box).appendChild(d);
+  }
+  function camDo(q) {
+    return api("/api/control/camera?do=" + q, "POST").then(function (j) { if (!j.ok) say(j.error || "Couldn't do it"); camPoll(); })
+      .catch(function () { say("The PC didn't answer"); });
+  }
+  $("clink").addEventListener("click", function () { camDo(cam && cam.linked ? "disconnect" : "connect"); });
+  $("cweb").addEventListener("click", function () { camDo(cam && cam.webcam.on ? "off" : "on"); });
+  $("cpopen").addEventListener("click", function () { if (cam && cam.phone.url) location.href = cam.phone.url; });
+  document.querySelectorAll("#cset button").forEach(function (b) { b.addEventListener("click", function () { camDo("set&" + b.parentNode.dataset.k + "=" + b.dataset.v); }); });
+
+  // ---- collegare un dispositivo ----
+  var sel = { page: "panel", where: "home" };
+  function pairing() {
+    api("/api/control/pair?where=" + sel.where + "&page=" + sel.page).then(function (d) {
+      document.querySelectorAll("#dlg .seg button").forEach(function (b) { b.classList.toggle("on", sel[b.parentNode.dataset.k] === b.dataset.v); });
+      var missing = sel.where === "away" && !d.vpn;
+      $("qr").style.display = $("qrurl").style.display = missing ? "none" : "";
+      $("qrhow").textContent = missing ? "To use Control away from home, also on mobile data, install Tailscale (free) on this PC and on the phone, with the same account. Then the code appears here."
+        : sel.where === "away" ? "Turn on Tailscale on the phone, then scan this code with its camera. " + (sel.page === "panel"
+            ? "EchoPad opens on your home Wi-Fi; on mobile data it says so and offers Control." : "It works at home and away.")
+        : "On the same Wi‑Fi, scan this code with the camera of the tablet or phone.";
+      $("qr").innerHTML = d.svg || "<div style='color:#000;padding-top:110px'>QR code not available</div>";
+      $("qrurl").textContent = d.url || "";
+      $("dlg").classList.add("on");
+    });
+  }
+  $("pairbtn").addEventListener("click", pairing);
+  document.querySelectorAll("#dlg .seg button").forEach(function (b) {
+    b.addEventListener("click", function () { sel[b.parentNode.dataset.k] = b.dataset.v; pairing(); });
+  });
+
+  // ---- sul telefono: icona sulla schermata Home (iPhone e iPad; l'app Android ce l'ha gia') ----
+  (function () {
+    var l = document.createElement("link");
+    l.rel = "manifest"; l.href = "/control.webmanifest?k=" + encodeURIComponent(TOKEN);
+    document.head.appendChild(l);
+    var alone = navigator.standalone || matchMedia("(display-mode: standalone)").matches || /EchoPadControl/.test(navigator.userAgent), seen = null;
+    try { seen = localStorage.getItem("echopad.controltip"); } catch (e) {}
+    if (!PHONE || alone || seen) return;
+    $("homehow").textContent = /iPhone|iPad/.test(navigator.userAgent) ? "Tap Share, then \"Add to Home Screen\"."
+      : "Install the EchoPad app, or use the browser's menu, \"Add to Home screen\".";
+    document.body.classList.add("tip");
+    $("tipok").addEventListener("click", function () {
+      document.body.classList.remove("tip");
+      try { localStorage.setItem("echopad.controltip", "1"); } catch (e) {}
+    });
+  })();
+  $("dlgclose").addEventListener("click", function () { $("dlg").classList.remove("on"); });
+
+  // ---- interruttori ----
+  function renderSwitches() {
+    var box = $("switches"), e = st && st.assistant;
+    if (!box.children.length) {
+      SWITCHES.forEach(function (s) {
+        var b = document.createElement("button");
+        b.innerHTML = "<span class=\"lbl\"></span><span class=\"tog\" aria-hidden=\"true\"><i></i></span>";
+        b.firstChild.textContent = s[1]; b.dataset.k = s[0]; b.dataset.echo = s[2] ? "1" : "";
+        b.addEventListener("click", function () { toggle(s[0]); });
+        box.appendChild(b);
+      });
+    }
+    box.querySelectorAll("button").forEach(function (b) {
+      var k = b.dataset.k, on = k === "offline" ? !!(st && st.offline) : !!(e && e[k]);
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+      b.style.display = b.dataset.echo && !e ? "none" : "";
+      b.disabled = !st || (b.dataset.echo && k !== "mic" && !(e && e.active));
+    });
+    document.querySelectorAll(".echoonly").forEach(function (x) { x.style.display = e ? "" : "none"; });
+    var hint = [];
+    if (e && !e.active) hint.push("Start Echo to change its modes.");
+    if (st && st.offline) hint.push("Offline mode: no weather, lyrics or ping, nothing leaves your network.");
+    $("swhint").textContent = hint.join(" ");
+  }
+  function toggle(k) {
+    var e = st && st.assistant, on = k === "offline" ? !st.offline : !(e && e[k]);
+    var req = k === "offline" ? api("/api/privacy?offline=" + (on ? 1 : 0), "POST")
+            : k === "mic" ? api("/api/assistant/mic", "POST")
+            : api("/api/assistant/mode/" + k + "_" + (on ? "on" : "off"), "POST");
+    req.catch(function () {}).then(function () { setTimeout(poll, 1200); });
+  }
+
+  // ---- scrivere a Echo ----
+  function send() {
+    var t = $("sayin").value.trim();
+    if (!t) return;
+    api("/api/control/say", "POST", { text: t }).then(function (j) {
+      if (!j.ok) { $("reply").textContent = j.error || "Couldn't send it"; return; }
+      $("sayin").value = "";
+      $("reply").textContent = "You: " + t + "\nEcho is thinking…";
+      waiting = { id: j.id, text: t, at: Date.now() };
+      checkReply();
+    });
+  }
+  function checkReply() {
+    if (!waiting) return;
+    var w = waiting;
+    api("/api/control/reply?id=" + w.id).then(function (j) {
+      if (j.text) { $("reply").textContent = "You: " + w.text + "\nEcho: " + j.text; waiting = null; }
+      else if (Date.now() - w.at > 20000) { $("reply").textContent = "You: " + w.text + "\nNo answer from Echo."; waiting = null; }
+      else setTimeout(checkReply, 400);
+    }).catch(function () { setTimeout(checkReply, 1000); });
+  }
+  $("saybtn").addEventListener("click", send);
+  $("sayin").addEventListener("keydown", function (ev) { if (ev.key === "Enter") send(); });
+
+  // ---- misuratore di "Hey Echo" (solo con la pagina Echo aperta) ----
+  function drawMeter(m) {
+    var c = $("meter"), dpr = window.devicePixelRatio || 1;
+    if (c.width !== Math.round(c.clientWidth * dpr)) { c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(118 * dpr); }
+    var x = c.getContext("2d"), W = c.clientWidth;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.clearRect(0, 0, W, 118);
+    function bar(y, frac, color, label, marks) {
+      x.fillStyle = "#0d1721"; x.fillRect(0, y, W, 26);
+      x.fillStyle = color; x.fillRect(0, y, W * Math.max(0, Math.min(1, frac)), 26);
+      x.font = "11px system-ui"; x.fillStyle = "#bfeaff"; x.fillText(label, 6, y - 6);
+      (marks || []).forEach(function (mk) {
+        x.fillStyle = "rgba(255,255,255,.75)"; x.fillRect(W * mk[0] - 1, y - 4, 2, 34);
+        x.font = "10px system-ui"; x.fillText(mk[1], W * mk[0] + 4, y + 40);
+      });
+    }
+    var lv = m ? m.level || 0 : 0, nz = m ? m.noise || 0 : 0;
+    function lg(v) { return (Math.log10(Math.max(v, 10)) - 1) / 3; }
+    bar(16, lg(lv), "rgba(79,209,255,.85)", "Microphone", m ? [[lg(nz), "background noise"]] : []);
+    meterHold = m ? Math.max(m.score || 0, meterHold * 0.9) : 0;
+    var thr = m ? m.threshold || 0.7 : 0.7, soft = m ? m.soft || 0.3 : 0.3;
+    var col = meterHold >= thr ? "rgba(70,224,138,.9)" : meterHold >= soft ? "rgba(255,179,92,.9)" : "rgba(79,128,153,.8)";
+    bar(78, meterHold, col, "\"Hey Echo\" score " + meterHold.toFixed(2), [[soft, "maybe"], [thr, "yes"]]);
+  }
+  setInterval(function () {
+    if (page !== "echo" || document.hidden || !(st && st.assistant)) return;
+    api("/api/control/meter").then(function (j) {
+      drawMeter(j.meter);
+      var e = st.assistant;
+      $("meternote").textContent = j.meter ? "Live. Say \"Hey Echo\": the score has to pass \"yes\" (or \"maybe\", and then Whisper must hear \"echo\")."
+        : e.active && !e.mic ? "Microphone off: turn it on above." : "No data from Echo: is it running?";
+    }).catch(function () {});
+  }, PHONE ? 400 : 150);            // dal telefono, anche coi dati del cellulare: meno richieste
+
+  // ---- solo pacchetto "EchoPad Control": aggiornamenti automatici ----
+  $("autoupdbox").addEventListener("change", function () {
+    api("/api/control/autoupdate?on=" + (this.checked ? 1 : 0), "POST");
+  });
+})();
+</script>
+</body>
+</html>

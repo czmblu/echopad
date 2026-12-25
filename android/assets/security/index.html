@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Security</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1016">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Security">
+<link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<style>
+:root{--bg:#0b1016;--card:#141c25;--line:#243040;--text:#e8eef5;--dim:#93a1b0;--blue:#7b8cff;--red:#ff5a4f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 30px)}
+#live{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#05080b;display:grid;place-items:center;color:var(--dim)}
+#live img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#live span{padding:20px;text-align:center}
+#rec{position:absolute;top:12px;left:12px;padding:4px 10px;border-radius:99px;background:#000a;color:#fff;font-size:13px}
+#rec::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:7px}
+button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#info{margin:12px 2px;color:var(--dim);font-size:15px;min-height:22px}#info b{color:#ffb4ab;font-weight:500}
+#arm{width:100%;height:58px;border-radius:14px;background:var(--blue);color:#080c1c;font-weight:650;font-size:18px}
+#arm.on{background:var(--red);color:#1d0402}
+.two{display:flex;gap:10px;margin:10px 0 0}.two button{flex:1;min-height:52px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:600}
+.two button.on{border-color:var(--red);color:#ffb4ab}
+#flip button{min-height:44px;font-size:15px;font-weight:500}#flip button.on{border-color:var(--blue);color:#c3cbff}
+h2{font-size:15px;color:var(--dim);font-weight:600;margin:24px 2px 8px}
+.clip{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px;border-radius:12px;background:var(--card);margin-bottom:8px}
+.clip img{width:96px;height:72px;object-fit:cover;border-radius:8px;background:#05080b;flex:none}
+.clip strong{display:block;font-variant-numeric:tabular-nums}.clip small{color:var(--dim)}
+details{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}summary{cursor:pointer;color:var(--dim);padding:6px 2px}
+.opt{margin:18px 2px}.opt p{margin:0 0 7px}.opt p small{color:var(--dim);display:block}
+.seg{display:flex;background:var(--card);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:42px;border-radius:9px;background:none;font-size:15px;padding:0 2px}.seg .on{background:#2b3b4e;font-weight:600}
+#nums{color:var(--dim);font-size:14px;margin:18px 2px 0}
+dialog{border:0;padding:0;color:#fff}
+#dlg{width:100vw;max-width:none;height:100dvh;max-height:none;background:#000}
+#dlg[open]{display:flex;flex-direction:column}
+#dlg video{flex:1;min-height:0;width:100%}
+#dlg nav{display:flex;gap:8px;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px)}
+#dlg nav>*{flex:1;min-height:46px;border-radius:12px;background:#1b2530;color:#fff;text-decoration:none;display:grid;place-items:center;font-size:16px}
+#del.sure{background:var(--red);color:#1d0402}
+#pw{width:min(340px,90vw);border-radius:16px;background:var(--card);padding:20px}#pw::backdrop{background:#000b}
+#pw p{margin:0 0 14px;color:var(--dim);font-size:15px}#pw strong{display:block;font-size:19px;margin-bottom:6px}
+#pw input{width:100%;height:48px;border-radius:11px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:20px;margin-bottom:10px}
+#pwe{color:#ffb4ab!important;margin:0!important;min-height:22px}
+.row{display:flex;gap:8px}.row button,.wide{flex:1;min-height:46px;border-radius:10px;background:#2b3b4e}.wide{width:100%}.row .go{background:var(--blue);color:#080c1c;font-weight:600}
+#push{background:var(--card);border-radius:12px;padding:14px}#push ol{margin:0 0 12px;padding-left:20px;color:var(--dim)}#push li{margin:5px 0}
+#topic{display:block;width:100%;font:15px ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:11px;margin:8px 0}
+#sent{margin:10px 0 0;font-size:14px;color:var(--dim);min-height:20px}
+/* citofono */
+#ic button{display:flex;align-items:center;justify-content:center;gap:9px}
+#ic svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ic button.on{border-color:#ffb340;color:#ffd08a;background:#2a2112}#ic #spk.on{border-color:#5aa9ff;color:#b9dcff;background:#122233}
+#ic button.wait{opacity:.6}
+#ich{margin:8px 2px 0;color:var(--dim);font-size:14px;min-height:20px}#ich b{color:#ffb4ab;font-weight:500}
+#aud{position:absolute;top:12px;right:12px;display:flex;gap:6px}
+#aud span{padding:4px 10px;border-radius:99px;background:#000a;color:#fff;font-size:13px}
+#aud i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:#ffb340}#aud .t i{background:#5aa9ff}
+#lvl{position:absolute;left:12px;right:12px;bottom:12px;height:4px;border-radius:2px;background:#ffffff22;overflow:hidden}#lvl div{height:100%;width:0;background:#ffb340;transition:width .08s}
+#sec{width:min(440px,94vw);border-radius:16px;background:var(--card);padding:20px;max-height:90dvh;overflow:auto}#sec::backdrop{background:#000b}
+#sec strong{display:block;font-size:19px;margin-bottom:8px}#sec p{margin:0 0 10px;color:var(--dim);font-size:15px}
+#sec ol{margin:0 0 14px;padding-left:22px;color:var(--text);font-size:15px}#sec li{margin:7px 0}#sec li small{display:block;color:var(--dim)}
+#sec code{font:13px ui-monospace,Menlo,monospace;color:var(--dim);word-break:break-all}
+#sec a.go{display:grid;place-items:center;min-height:46px;border-radius:10px;background:var(--blue);color:#080c1c;font-weight:600;text-decoration:none;margin-bottom:8px}
+#sec a.dl{display:grid;place-items:center;min-height:42px;border-radius:10px;background:#2b3b4e;color:#fff;text-decoration:none;margin:6px 0 2px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<div id="live"><span id="msg">Connecting…</span><img id="img" alt="Live picture" hidden><div id="rec" hidden>Recording</div><div id="aud"><span id="audl" hidden><i></i>Listening</span><span id="audt" class="t" hidden><i></i>Talking</span></div><div id="lvl" hidden><div></div></div></div>
+<div class="two" id="flip" hidden><button data-k="mirror">⇆ Mirror</button><button data-k="upside">⇅ Upside down</button></div>
+<p id="info" role="status"></p>
+<button id="arm" hidden></button>
+<div class="two" id="two" hidden><button id="man"></button><button id="lock"></button></div>
+<div class="two" id="ic" hidden><button id="lis" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg><span>Listen</span></button><button id="spk" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Talk</span></button></div>
+<p id="ich" role="status"></p>
+<section id="clips"></section>
+<details><summary>Settings</summary>
+<div class="opt"><p>Alerts on your phone<small>Text only, with the free ntfy app. They arrive with the PC off too.</small></p><div class="seg" data-k="alerts"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+<div id="push" hidden><ol><li>Install ntfy on your phone.</li><li>Open it, tap + and paste this name:</li></ol>
+<input id="topic" readonly aria-label="ntfy topic"><div class="row"><button id="copy">Copy</button><button id="try">Send a test</button></div>
+<p id="sent" role="status"></p><p style="margin:8px 0 0;font-size:14px;color:var(--dim)">Keep it to yourself: whoever has the name can read the alerts.</p></div>
+<div class="opt" id="pauseopt"><p>After an alert, wait<small>Every clip is still recorded.</small></p><div class="seg" data-k="pause"><button data-v="1">1 min</button><button data-v="5">5 min</button><button data-v="15">15 min</button><button data-v="30">30 min</button></div></div>
+<div class="opt"><p>Time to leave the room</p><div class="seg" data-k="exit"><button data-v="10">10 s</button><button data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button></div></div>
+<div class="opt"><p>Sensitivity to movement</p><div class="seg" data-k="sens"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div></div>
+<div class="opt"><p>Seconds before the movement<small>Clips start 5 seconds earlier, but the device gets warmer.</small></p><div class="seg" data-k="pre"><button data-v="0">Off</button><button data-v="5">5 seconds</button></div></div>
+<div class="opt"><p>Picture rotation</p><div class="seg" data-k="rotate"><button data-v="-1">Auto</button><button data-v="0">0°</button><button data-v="90">90°</button><button data-v="180">180°</button><button data-v="270">270°</button></div></div>
+<div class="opt"><p>Password<small>The one you type on EchoPad to unlock it.</small></p><button class="wide" id="pwb">Change password</button></div>
+<div class="opt" id="appopt" hidden><p>This app</p><button class="wide" id="forget">Connect to another device</button></div>
+<p id="nums"></p></details>
+</main>
+<dialog id="sec"><strong>Talk from this phone</strong>
+<p>Browsers give the microphone only to secure pages. Set it up once:</p>
+<ol id="secios"><li>Download the profile.<a class="dl" id="secprof" href="/echopad-security.mobileconfig">Download the profile</a></li>
+<li>Settings → General → VPN &amp; Device Management → EchoPad Security → Install.</li>
+<li>Settings → General → About → Certificate Trust Settings → turn on EchoPad Security.<small>It's valid only for addresses inside your home and Tailscale, not for websites.</small></li>
+<li>Open the secure page and add it to the Home Screen again.</li></ol>
+<ol id="secand" hidden><li>Download the certificate.<a class="dl" href="/echopad-security.cer">Download the certificate</a></li>
+<li>Settings → Security → Encryption &amp; credentials → Install a certificate → CA certificate, and pick it.<small>It's valid only for addresses inside your home and Tailscale, not for websites.</small></li>
+<li>Open the secure page.</li></ol>
+<p>Fingerprint: <code id="secfp"></code></p>
+<a class="go" id="secgo" href="#">Open the secure page</a>
+<div class="row"><button type="button" id="secx">Close</button></div></dialog>
+<dialog id="dlg"><video id="vid" controls playsinline></video><nav><button id="close">Close</button><a id="dl" download>Save</a><button id="del">Delete</button></nav></dialog>
+<dialog id="pw"><form id="pwf"><strong>Choose a password</strong><p>It unlocks EchoPad and turns the alarm off. 4 to 10 digits.</p>
+<input id="p1" type="password" inputmode="numeric" autocomplete="new-password" aria-label="Password" placeholder="Password"><input id="p2" type="password" inputmode="numeric" autocomplete="new-password" aria-label="Again" placeholder="Again">
+<div class="row"><button type="button" id="pwx">Cancel</button><button class="go">Save</button></div><p id="pwe" role="alert"></p></form></dialog>
+<script>
+// English in the page, Italian from this list: the key is the English text
+const IT={'Listen':'Ascolta','Talk':'Parla','Listening':'Ascolti','Talking':'Parli','Talk from this phone':'Parlare da questo telefono','Browsers give the microphone only to secure pages. Set it up once:':'I browser danno il microfono solo alle pagine sicure. Si prepara una volta sola:','Download the profile.':'Scarica il profilo.','Download the profile':'Scarica il profilo','Settings → General → VPN & Device Management → EchoPad Security → Install.':'Impostazioni → Generali → VPN e gestione dispositivo → EchoPad Security → Installa.','Settings → General → About → Certificate Trust Settings → turn on EchoPad Security.':'Impostazioni → Generali → Info → Impostazioni attendibilità certificati → attiva EchoPad Security.','It\'s valid only for addresses inside your home and Tailscale, not for websites.':'Vale solo per gli indirizzi di casa e di Tailscale, non per i siti.','Open the secure page and add it to the Home Screen again.':'Apri la pagina sicura e aggiungila di nuovo alla schermata Home.','Download the certificate.':'Scarica il certificato.','Download the certificate':'Scarica il certificato','Settings → Security → Encryption & credentials → Install a certificate → CA certificate, and pick it.':'Impostazioni → Sicurezza → Crittografia e credenziali → Installa un certificato → Certificato CA, e sceglilo.','Open the secure page.':'Apri la pagina sicura.','Fingerprint:':'Impronta:','Open the secure page':'Apri la pagina sicura','Microphone and speaker of the device are off.':'Microfono e altoparlante del dispositivo sono spenti.','You hear the room. The device shows an orange dot.':'Senti la stanza. Sul dispositivo c\'è un pallino arancione.','They hear you: the device plays a chime first and shows a blue dot.':'Ti sentono: il dispositivo suona prima un campanello e mostra un pallino blu.','You hear the room and they hear you.':'Senti la stanza e loro sentono te.','Someone else is already talking from another phone.':'Qualcun altro sta già parlando da un altro telefono.','The device\'s microphone isn\'t allowed: open EchoPad on it, Security tab, and allow it.':'Il microfono del dispositivo non è permesso: apri EchoPad lì, scheda Security, e permettilo.','The device\'s microphone didn\'t start.':'Il microfono del dispositivo non è partito.','Allow the microphone of this phone to talk.':'Permetti il microfono di questo telefono per parlare.','Connecting the audio…':'Collego l\'audio…','The audio connection dropped.':'Il collegamento audio è caduto.','This device doesn\'t have the secure page yet: update EchoPad on it.':'Questo dispositivo non ha ancora la pagina sicura: aggiorna EchoPad lì.','⇆ Mirror':'⇆ Specchia','⇅ Upside down':'⇅ Capovolgi','This app':'Questa app','Connect to another device':'Collega un altro dispositivo','Connecting…':'Collegamento…','Live picture':'Immagine in diretta','Recording':'Registra','Settings':'Impostazioni','Alerts on your phone':'Avvisi sul telefono','Text only, with the free ntfy app. They arrive with the PC off too.':'Solo testo, con l\'app gratuita ntfy. Arrivano anche a PC spento.','Off':'No','On':'Sì','Install ntfy on your phone.':'Installa ntfy sul telefono.','Open it, tap + and paste this name:':'Aprila, tocca + e incolla questo nome:','ntfy topic':'Canale ntfy','Copy':'Copia','Copied':'Copiato','Hold it to copy':'Tienilo premuto','Send a test':'Manda una prova','Keep it to yourself: whoever has the name can read the alerts.':'Non darlo a nessuno: chi ha il nome legge gli avvisi.','After an alert, wait':'Dopo un avviso, aspetta','Every clip is still recorded.':'Le clip si registrano comunque tutte.','Time to leave the room':'Tempo per uscire dalla stanza','Sensitivity to movement':'Sensibilità al movimento','Seconds before the movement':'Secondi prima del movimento','Clips start 5 seconds earlier, but the device gets warmer.':'Le clip cominciano 5 secondi prima, ma il dispositivo scalda di più.','5 seconds':'5 secondi','Picture rotation':'Rotazione dell\'immagine','The one you type on EchoPad to unlock it.':'Quella che scrivi su EchoPad per sbloccarlo.','Change password':'Cambia password','Close':'Chiudi','Save':'Salva','Delete':'Elimina','Really delete?':'Elimino davvero?','Choose a password':'Scegli una password','It unlocks EchoPad and turns the alarm off. 4 to 10 digits.':'Sblocca EchoPad e spegne l\'allarme. Da 4 a 10 cifre.','Again':'Di nuovo','Cancel':'Annulla','Use 4 to 10 digits.':'Usa da 4 a 10 cifre.','They don\'t match.':'Non sono uguali.','Start the alarm':'Avvia l\'allarme','Stop the alarm':'Spegni l\'allarme','Record now':'Registra ora','Stop recording':'Ferma la registrazione','Lock EchoPad':'Blocca EchoPad','Unlock EchoPad':'Sblocca EchoPad','The camera is starting…':'La telecamera si sta accendendo…','EchoPad isn\'t answering. Trying again…':'EchoPad non risponde. Riprovo…','Not connected':'Non collegato','It didn\'t work, try again.':'Non ha funzionato, riprova.','Starts in {} seconds: leave the room.':'Parte fra {} secondi: esci dalla stanza.','Alarm on: it records and alerts you when something moves.':'Allarme acceso: registra e ti avvisa quando qualcosa si muove.','Alarm on: it records when something moves.':'Allarme acceso: registra quando qualcosa si muove.','Alarm off, recording.':'Allarme spento, sta registrando.','Alarm off. Only the live picture, nothing is saved.':'Allarme spento. Si vede solo la diretta, non salva niente.','EchoPad is locked.':'EchoPad è bloccato.','Too dark: the camera can hardly see.':'È troppo buio: la telecamera non vede quasi niente.','Last alert: ':'Ultimo avviso: ','sending':'invio…','sent':'inviato','no internet, retrying':'manca internet, riprovo','this network blocks ntfy, retrying':'questa rete blocca ntfy, riprovo','not sent (no internet)':'non inviato (manca internet)','not sent (this network blocks ntfy)':'non inviato (questa rete blocca ntfy)','Clips':'Clip','No clips. They appear here when something moves with the alarm on, or when you record.':'Nessuna clip. Arrivano qui quando qualcosa si muove con l\'allarme acceso, o quando registri tu.','Today':'Oggi','Yesterday':'Ieri','Processor {} °C · app {}% of a core · {} MB of RAM free · movement now {}% · video {} · clips: {} of {} MB, {} MB free':'Processore {} °C · app {}% di un core · {} MB di RAM liberi · movimento ora {}% · video {} · clip: {} MB su {}, {} MB liberi'};
+const it=(navigator.language||'').startsWith('it'),$=i=>document.getElementById(i);
+const T=(s,...a)=>{let t=it&&IT[s]||s;for(const x of a)t=t.replace('{}',x);return t};
+if(it){document.documentElement.lang='it';const w=document.createTreeWalker(document.body,4);
+  for(let n;n=w.nextNode();)if(n.parentNode.tagName!=='SCRIPT'&&IT[n.data.trim()])n.data=IT[n.data.trim()];
+  document.querySelectorAll('[aria-label],[placeholder],[alt]').forEach(e=>['aria-label','placeholder','alt'].forEach(k=>{const v=IT[e.getAttribute(k)];if(v)e.setAttribute(k,v)}))}
+let S={},count=-1,last=-1,cur='',wasRec=false,after=null,busy=0;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function req(u,o){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+  try{const r=await fetch(u,{signal:c.signal,...o});if(r.status==401)location.reload();if(!r.ok)throw r.status;return r}finally{clearTimeout(t)}}
+const post=(u,body)=>req(u,{method:'POST',headers:{'X-Security':'1'},body});
+// un comando: si vede subito, e se non passa torna com'era e lo dice
+async function set(k,v){busy++;S[k]=typeof S[k]==='boolean'?!!v:v;if(k==='armed'){S.locked=!!v;S.wait=v?S.exit:0}draw();
+  try{await post(`/api/set?k=${k}&v=${v}`);S=await(await req('/api/state')).json()}
+  catch(e){try{S=await(await req('/api/state')).json()}catch(x){}alert(T('It didn\'t work, try again.'))}
+  busy--;draw()}
+async function live(){for(;;){
+  if(document.hidden||$('dlg').open){await wait(400);continue}
+  try{const r=await req('/live.jpg?after='+last);last=+r.headers.get('X-Frame');
+    const u=URL.createObjectURL(await r.blob()),im=$('img');
+    await new Promise(k=>{im.onload=im.onerror=k;im.src=u});URL.revokeObjectURL(u);im.hidden=false}
+  catch(e){$('img').hidden=true;$('msg').textContent=S.problem||T(e==503?'The camera is starting…':'EchoPad isn\'t answering. Trying again…');await wait(1500)}}}
+async function state(){for(;;){
+  if(!document.hidden&&!busy)try{const n=await(await req('/api/state')).json();if(S.ver&&n.ver&&S.ver!==n.ver){location.reload();return}   // EchoPad updated: the page too
+    if(!busy){S=n;draw();if(S.lang!==(it?'it':'en'))post('/api/set?k=lang&v='+(it?'it':'en')).catch(()=>{})}}catch(e){$('info').textContent=T('Not connected')}
+  await wait(1500)}}
+function draw(){
+  $('flip').hidden=$('img').hidden;document.querySelectorAll('#flip button').forEach(b=>{b.className=S[b.dataset.k]?'on':'';b.setAttribute('aria-pressed',!!S[b.dataset.k])});
+  const a=$('arm');a.hidden=$('two').hidden=false;a.className=S.armed?'on':'';a.textContent=T(S.armed?'Stop the alarm':'Start the alarm');
+  $('man').textContent=T(S.manual?'Stop recording':'Record now');$('man').className=S.manual?'on':'';
+  $('lock').textContent=T(S.locked?'Unlock EchoPad':'Lock EchoPad');
+  $('rec').hidden=!S.recording;
+  let t=S.armed?(S.wait>0?T('Starts in {} seconds: leave the room.',S.wait):T(S.alerts?'Alarm on: it records and alerts you when something moves.':'Alarm on: it records when something moves.'))
+    :T(S.manual?'Alarm off, recording.':'Alarm off. Only the live picture, nothing is saved.');
+  if(S.locked)t+=' '+T('EchoPad is locked.');
+  if(S.light>=0&&S.light<14)t=T('Too dark: the camera can hardly see.');
+  $('info').textContent='';if(S.problem){const b=document.createElement('b');b.textContent=S.problem;$('info').append(b)}else $('info').textContent=t;
+  document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>{const on=+b.dataset.v===S[g.dataset.k];b.className=on?'on':'';b.setAttribute('aria-pressed',on)}));
+  $('push').hidden=$('pauseopt').hidden=!S.alerts;if($('topic').value!==S.topic)$('topic').value=S.topic;
+  $('sent').textContent=S.sent?T('Last alert: ')+T(S.sent):'';
+  $('nums').textContent=T('Processor {} °C · app {}% of a core · {} MB of RAM free · movement now {}% · video {} · clips: {} of {} MB, {} MB free',S.temp,S.cpu,S.ram,S.motion,S.video,S.used,S.max,S.free);
+  if(S.clips!==count||(wasRec&&!S.recording)){count=S.clips;list()}wasRec=S.recording}
+const when=f=>new Date(+f.slice(0,4),f.slice(4,6)-1,+f.slice(6,8),+f.slice(9,11),+f.slice(11,13),+f.slice(13,15)),L=it?'it':'en-GB';
+async function list(){let l;try{l=await(await req('/api/clips')).json()}catch(e){count=-1;return}
+  const box=$('clips'),today=new Date().toDateString(),y=new Date(Date.now()-864e5).toDateString();box.textContent='';let day='';
+  const head=s=>{const h=document.createElement('h2');h.textContent=s;box.append(h)};
+  if(!l.length){head(T('Clips'));const p=document.createElement('p');p.style.cssText='color:var(--dim);margin:0 2px';p.textContent=T('No clips. They appear here when something moves with the alarm on, or when you record.');box.append(p);return}
+  for(const c of l){const d=when(c.f),k=d.toDateString();
+    if(k!==day){day=k;head(k===today?T('Today'):k===y?T('Yesterday'):d.toLocaleDateString(L,{weekday:'long',day:'numeric',month:'long'}))}
+    const b=document.createElement('button');b.className='clip';const mb=(c.kb/1024).toFixed(1);
+    b.innerHTML=`<img loading="lazy" alt="" src="/clip/${c.f.slice(0,15)}.jpg"><span><strong>${d.toLocaleTimeString(L)}</strong><small>${c.s} s · ${it?mb.replace('.',','):mb} MB</small></span>`;
+    b.onclick=()=>show(c.f);box.append(b)}}
+function show(f){cur=f;$('vid').src='/clip/'+f;$('dl').href='/clip/'+f+'?dl';$('del').className='';$('del').textContent=T('Delete');$('dlg').showModal();$('vid').play().catch(()=>{})}
+$('dlg').onclose=()=>{$('vid').pause();$('vid').removeAttribute('src');$('vid').load()};
+$('close').onclick=()=>$('dlg').close();
+$('del').onclick=async()=>{const b=$('del');if(b.className!=='sure'){b.className='sure';b.textContent=T('Really delete?');return}
+  try{await post('/api/delete?f='+cur)}catch(e){}$('dlg').close();count=-1};
+// senza password non si blocca niente: la prima volta si sceglie, poi si fa quello che si era chiesto
+function need(f){if(S.password)f();else{after=f;ask()}}
+function ask(){$('p1').value=$('p2').value=$('pwe').textContent='';$('pw').showModal()}
+$('pwb').onclick=()=>{after=null;ask()};$('pwx').onclick=()=>$('pw').close();
+$('pwf').onsubmit=async e=>{e.preventDefault();const p=$('p1').value;
+  if(!/^\d{4,10}$/.test(p)){$('pwe').textContent=T('Use 4 to 10 digits.');return}
+  if(p!==$('p2').value){$('pwe').textContent=T('They don\'t match.');return}
+  try{await post('/api/password','p='+p)}catch(x){$('pwe').textContent=T('It didn\'t work, try again.');return}
+  S.password=true;$('pw').close();if(after)after();after=null};
+$('arm').onclick=()=>S.armed?set('armed',0):need(()=>set('armed',1));
+$('lock').onclick=()=>S.locked?set('locked',0):need(()=>set('locked',1));
+document.querySelectorAll('#flip button').forEach(b=>b.onclick=()=>set(b.dataset.k,S[b.dataset.k]?0:1));
+$('man').onclick=()=>set('manual',S.manual?0:1);
+document.querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const v=e.target.dataset.v;if(v!==undefined)set(g.dataset.k,+v)});
+$('copy').onclick=()=>{const t=$('topic');t.focus();t.setSelectionRange(0,99);$('copy').textContent=T(document.execCommand('copy')?'Copied':'Hold it to copy');t.blur();setTimeout(()=>$('copy').textContent=T('Copy'),2000)};
+$('try').onclick=async()=>{$('sent').textContent=T('Last alert: ')+T('sending');try{await post('/api/set?k=test&v=1')}catch(e){}};
+if(location.hash)history.replaceState(null,'','/');
+// inside the EchoPad Security app for iPhone
+if(window.EchoPadIOS){$('appopt').hidden=false;$('forget').onclick=()=>EchoPadIOS.forget()}
+// ---------------------------------------------------------------- citofono: ascoltare e parlare, ognuno per conto suo
+const IC={ws:null,want:{listen:0,talk:0},on:{listen:0,talk:0},busy:0,err:'',ctx:null,next:0,mic:null,node:null,ping:0,opening:null};
+// iPhone: "playback" = l'audio esce anche col tasto silenzioso; "play-and-record" = dall'altoparlante, non dall'auricolare, mentre il microfono e' acceso
+function icSession(){try{if(navigator.audioSession)navigator.audioSession.type=IC.want.talk?'play-and-record':IC.want.listen?'playback':'auto'}catch(e){}}
+function icCtx(){icSession();if(!IC.ctx){const A=window.AudioContext||window.webkitAudioContext;IC.ctx=new A()}if(IC.ctx.state!=='running')IC.ctx.resume().catch(()=>{});return IC.ctx}
+function icOpen(){if(IC.ws&&IC.ws.readyState<2)return IC.opening||Promise.resolve();
+  IC.opening=new Promise((ok,no)=>{const w=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/audio');w.binaryType='arraybuffer';IC.ws=w;
+    w.onopen=()=>{IC.opening=null;IC.ping=setInterval(()=>{if(w.readyState===1)w.send('ping')},10000);ok()};
+    w.onmessage=e=>{if(typeof e.data!=='string'){icPlay(e.data);return}const m=e.data.split(' ');
+      if(m[0]==='state'){IC.on.listen=+m[1];IC.on.talk=+m[2];IC.busy=+m[3];icDraw()}
+      else if(m[0]==='error'){IC.err={busy:'Someone else is already talking from another phone.',nomic:'The device\'s microphone isn\'t allowed: open EchoPad on it, Security tab, and allow it.',mic:'The device\'s microphone didn\'t start.'}[m[1]]||'';
+        if(m[1]==='busy'){IC.want.talk=0;icMic(false)}else IC.want.listen=0;icDraw()}};
+    w.onclose=()=>{clearInterval(IC.ping);IC.opening=null;IC.ws=null;const was=IC.want.listen||IC.want.talk;IC.on={listen:0,talk:0};IC.want={listen:0,talk:0};icMic(false);
+      if(was)IC.err='The audio connection dropped.';icDraw();no&&no()}});
+  return IC.opening}
+function icSend(k,v){if(IC.ws&&IC.ws.readyState===1)IC.ws.send(k+' '+(v?1:0))}
+function icDone(){if(!IC.want.listen&&!IC.want.talk&&IC.ws){IC.ws.close();IC.ws=null}}
+// quello che arriva dal microfono del dispositivo: 16 kHz, 16 bit; un po' di margine contro gli scatti della rete
+function icPlay(buf){if(!IC.on.listen)return;const c=IC.ctx;if(!c)return;const d=new Int16Array(buf),n=d.length;if(!n)return;
+  const b=c.createBuffer(1,n,16000),ch=b.getChannelData(0);let peak=0;for(let i=0;i<n;i++){ch[i]=d[i]/32768;const a=Math.abs(ch[i]);if(a>peak)peak=a}
+  const now=c.currentTime;if(IC.next<now+0.05||IC.next>now+0.6)IC.next=now+0.15;
+  const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(IC.next);IC.next+=n/16000;
+  if(!IC.on.talk)$('lvl').firstChild.style.width=Math.min(100,peak*260)+'%'}
+// il microfono di questo telefono, ridotto a 16 kHz mono
+async function icMic(on){
+  if(!on){if(IC.node){IC.node.disconnect();IC.node.onaudioprocess=null;IC.node=null}if(IC.mic){IC.mic.getTracks().forEach(t=>t.stop());IC.mic=null}return true}
+  if(IC.mic)return true;
+  try{IC.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
+  catch(e){IC.err='Allow the microphone of this phone to talk.';return false}
+  const c=icCtx(),src=c.createMediaStreamSource(IC.mic),node=c.createScriptProcessor(2048,1,1),r=c.sampleRate/16000;let pos=0;
+  node.onaudioprocess=e=>{if(!IC.on.talk||!IC.ws||IC.ws.readyState!==1)return;const x=e.inputBuffer.getChannelData(0),out=[];let peak=0;
+    for(;pos<x.length;pos+=r){const i=pos|0,f=pos-i,v=x[i]*(1-f)+(i+1<x.length?x[i+1]:x[i])*f;out.push(Math.max(-1,Math.min(1,v))*32767);const a=Math.abs(v);if(a>peak)peak=a}
+    pos-=x.length;if(IC.ws.bufferedAmount<32000)IC.ws.send(Int16Array.from(out).buffer);$('lvl').firstChild.style.width=Math.min(100,peak*260)+'%'};
+  src.connect(node);const z=c.createGain();z.gain.value=0;node.connect(z);z.connect(c.destination);IC.node=node;return true}
+async function icToggle(k){IC.err='';const v=IC.want[k]?0:1;
+  if(k==='talk'&&v&&!window.isSecureContext){icSecure();return}
+  IC.want[k]=v;icCtx();icDraw();
+  if(k==='talk'&&v&&!await icMic(true)){IC.want.talk=0;icDraw();icDone();return}
+  try{await icOpen()}catch(e){IC.want[k]=0;icDraw();return}
+  icSend(k,v);if(k==='talk'&&!v)icMic(false);icSession();icDone()}
+function icDraw(){const l=$('lis'),t=$('spk');
+  l.className=IC.on.listen?'on':IC.want.listen?'wait':'';t.className=IC.on.talk?'on':IC.want.talk?'wait':'';
+  l.setAttribute('aria-pressed',!!IC.want.listen);t.setAttribute('aria-pressed',!!IC.want.talk);
+  $('audl').hidden=!IC.on.listen;$('audt').hidden=!IC.on.talk;$('lvl').hidden=!(IC.on.listen||IC.on.talk);$('lvl').firstChild.style.background=IC.on.talk?'#5aa9ff':'#ffb340';
+  const p=$('ich');p.textContent='';if(IC.err){const b=document.createElement('b');b.textContent=T(IC.err);p.append(b);return}
+  p.textContent=T((IC.want.listen&&!IC.on.listen)||(IC.want.talk&&!IC.on.talk)?'Connecting the audio…':IC.on.listen&&IC.on.talk?'You hear the room and they hear you.':IC.on.talk?'They hear you: the device plays a chime first and shows a blue dot.':IC.on.listen?'You hear the room. The device shows an orange dot.':'Microphone and speaker of the device are off.')}
+async function icSecure(){if(!S.tls){IC.err='This device doesn\'t have the secure page yet: update EchoPad on it.';icDraw();return}
+  const ios=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&!/Android/.test(navigator.userAgent);
+  $('secios').hidden=!ios;$('secand').hidden=ios;$('secfp').textContent=S.fp||'';
+  let h='';try{h=await(await req('/api/secure')).text()}catch(e){}
+  $('secgo').href='https://'+location.hostname+':'+S.tls+'/'+h;$('sec').showModal()}
+$('secx').onclick=()=>$('sec').close();
+$('lis').onclick=()=>icToggle('listen');$('spk').onclick=()=>icToggle('talk');
+// chiudendo o nascondendo la pagina si spegne tutto: il microfono del dispositivo non resta mai acceso per sbaglio
+addEventListener('pagehide',()=>{IC.want={listen:0,talk:0};icMic(false);if(IC.ws)IC.ws.close()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(IC.want.listen||IC.want.talk)){IC.want={listen:0,talk:0};icMic(false);if(IC.ws)IC.ws.close()}});
+$('ic').hidden=false;icDraw();
+live();state();
+</script></body></html>

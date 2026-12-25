@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EchoPad">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-192.png">
+<meta name="theme-color" content="#0f1115">
+<title>EchoPad</title>
+<script>
+  // iPad (e iPhone con "sito desktop") si presentano come un Mac: anche loro passano da phone.html
+  if (window.top === window && navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent) && !/[?&]inside=/.test(location.search))
+    location.replace(location.pathname + location.search + "&phone=1");
+  try { if (parent !== window && parent.EchoPadIOS) window.EchoPadIOS = parent.EchoPadIOS; } catch (e) {}   // dentro l'app per iPhone
+</script>
+<style>/*@include style.css*/</style>
+</head>
+<body class="m-rest noanim">
+  <div id="rglow"></div>
+  <div id="hub" class="screen"><div id="cards"></div><div id="cardsoff"></div><div id="hdots" hidden></div>
+    <div id="hudtop" class="hudline"></div><div id="hudbot" class="hudline"></div></div>
+  <div id="hud"><div class="hcol l" id="hudl"></div><div class="hcol r" id="hudr"></div></div>
+
+  <div id="pad" class="screen slide">
+  <header>
+    <div id="dot" title="Connection"></div>
+    <div id="state">⏹</div>
+    <div id="now">
+      <div id="title">Nothing playing</div>
+      <div id="artist">&nbsp;</div>
+      <div id="prog" class="hidden">
+        <div id="barwrap"><div id="bar"><div id="fill"></div><div id="knob"></div></div></div>
+        <div id="times">0:00 / 0:00</div>
+      </div>
+    </div>
+    <div id="vol">🔊 --%</div>
+    <div id="clock"><div id="time">--:--</div><div id="date">&nbsp;</div></div>
+  </header>
+
+  <div id="middle">
+    <main id="apps"></main>
+    <aside id="call" class="hidden">
+      <button data-a="dc_mute"><span class="ico">🎙️</span><span class="lbl">Mute</span></button>
+      <button data-a="dc_deafen"><span class="ico">🎧</span><span class="lbl">Deafen</span></button>
+      <button data-a="dc_leave" class="leave"><span class="ico">📞</span><span class="lbl">Leave</span></button>
+    </aside>
+  </div>
+
+  <footer id="media">
+    <button data-a="prev"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="2.6" height="14" rx="1"/><path d="M19.5 5.6v12.8a1 1 0 0 1-1.55.83L8.6 12.83a1 1 0 0 1 0-1.66l9.35-6.4a1 1 0 0 1 1.55.83z"/></svg></button>
+    <button data-a="play_pause" class="big" id="pp"></button>
+    <button data-a="next"><svg viewBox="0 0 24 24"><path d="M4.5 5.6v12.8a1 1 0 0 0 1.55.83l9.35-6.4a1 1 0 0 0 0-1.66l-9.35-6.4a1 1 0 0 0-1.55.83z"/><rect x="17.4" y="5" width="2.6" height="14" rx="1"/></svg></button>
+    <button data-a="vol_down"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button data-a="vol_up"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button data-a="mute"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button data-a="desktop"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-5.2l.7 2.2H17a.9.9 0 0 1 0 1.8H7a.9.9 0 0 1 0-1.8h1.5l.7-2.2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v9h16V6H4z"/><rect x="6" y="12" width="12" height="1.6" rx=".8"/></svg></button>
+  </footer>
+  </div>
+
+  <div id="assistant" class="screen">
+    <div id="jhead">
+      <div id="jdot"></div><div id="jtitle">E.C.H.O.</div><div id="jmode">PUBLIC</div>
+      <div id="jsub"></div>
+    </div>
+    <div id="jbody">
+      <div id="jslot"></div>
+      <div id="jinfo">
+        <div class="jlabel">LOG</div>
+        <div id="jlog"></div>
+        <div id="jmodes">
+          <button data-m="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path class="slash" d="M3.5 3.5l17 17"/></svg><span id="jmict">Listening</span></button>
+          <button data-m="private"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Private</span></button>
+          <button data-m="night"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span>Night</span></button>
+          <button data-m="quiet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg><span>Quiet</span></button>
+          <button data-m="dnd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 16.5V11a6 6 0 0 1 9.5-4.9M18 10.5v6l1.5 2H8"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M3.5 3.5l17 17"/></svg><span>DND</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="credits" class="screen slide">
+    <div id="crside">
+      <div id="crring"></div>
+      <div id="crname">EchoPad</div>
+      <div id="crver"></div>
+      <div id="crby">Made by <b>czmblu</b>, built together with <b>Claude</b>.</div>
+      <div class="crnote">Free and open source, MIT licence. Nothing collected, ever: everything runs on your PC and your Wi‑Fi.</div>
+      <div class="crnote">github.com/czmblu/echopad</div>
+    </div>
+    <div id="crlist">
+      <div class="crh needj">ECHO, THE VOICE ASSISTANT</div>
+      <div class="cri needj"><span>Speech recognition</span><span>Whisper, faster-whisper, CTranslate2</span></div>
+      <div class="cri needj"><span>Wake word</span><span>openWakeWord</span></div>
+      <div class="cri needj"><span>"Hey Echo" model</span><span>trained for EchoPad, CC BY-NC-SA 4.0</span></div>
+      <div class="cri needj"><span>Voice</span><span>Piper, voices by Rhasspy</span></div>
+      <div class="cri needj"><span>Running the models</span><span>ONNX Runtime, NumPy</span></div>
+      <div class="crh">ONLINE SERVICES (OFF IN OFFLINE MODE)</div>
+      <div class="cri"><span>Weather</span><span>Open-Meteo</span></div>
+      <div class="cri"><span>Synced lyrics</span><span>LRCLIB</span></div>
+      <div class="cri"><span>Approximate location</span><span>ipapi.co, ipwho.is</span></div>
+      <div class="crh">ON YOUR PC</div>
+      <div class="cri"><span>Music and players</span><span>playerctl, MPRIS</span></div>
+      <div class="cri"><span>Audio</span><span>PipeWire, PulseAudio tools</span></div>
+      <div class="cri"><span>Recording</span><span>OBS Studio, obs-websocket, FFmpeg</span></div>
+      <div class="cri"><span>Lights (optional)</span><span>OpenRGB</span></div>
+      <div class="crh">THANKS</div>
+      <div class="crnote">To the LineageOS and XDA communities, who made it possible to free an Echo Show, and to everyone who builds the open source tools EchoPad stands on.</div>
+      <div class="crnote">EchoPad isn't affiliated with Amazon, Anthropic, NVIDIA, OpenAI, Google, Spotify, Valve or the OBS Project. All names are trademarks of their owners.</div>
+    </div>
+  </div>
+  <div id="settings" class="screen slide">
+    <div id="snav">
+      <div id="stitle">Settings</div>
+      <div id="ssearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="sq" type="text" placeholder="Search" autocomplete="off" spellcheck="false" enterkeyhint="search"><button id="sqx" class="hidden" aria-label="Clear">&times;</button></div>
+      <div class="sgrp">Look</div>
+      <button data-s="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.6 0-.9.7-1.5 1.6-1.5H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7" r="1.2" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1.2" fill="currentColor"/></svg>Theme</button>
+      <button data-s="reactor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>Center</button>
+      <button data-s="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Music ring</button>
+      <div class="sgrp">Panel</div>
+      <button data-s="tabs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5l1.5-1.5L7 5M4 19l1.5 1.5L7 19M5.5 3.5v17"/></svg>Tabs</button>
+      <button data-s="apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 13.5v7M13.5 17h7"/></svg>Apps</button>
+      <button data-s="weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Weather</button>
+      <div class="sgrp needj">Echo</div>
+      <button data-s="voice" class="needj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>Voice</button>
+      <div class="sgrp">This device</div>
+      <button data-s="pair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.6v2.6H14zM17.9 17.9h2.6v2.6h-2.6zM14 19.2h1.2M19.2 14v1.2"/></svg>Connect</button>
+      <button data-s="app" class="hidden" id="snavapp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>App</button>
+      <button data-s="lock" class="hidden" id="snavlock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2"/></svg>Lock</button>
+      <button data-s="night"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></svg>Night</button>
+      <div class="sgrp">System</div>
+      <button data-s="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>Privacy</button>
+      <button data-s="update"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M4.5 16.5v3h15v-3"/></svg>Updates</button>
+    </div>
+    <div id="spanes">
+      <div class="spane hidden" id="s-search"><div id="sres"></div></div>
+      <div class="spane" id="s-voice">
+        <div class="slabel">Echo's voice</div>
+        <div id="svoices" class="sgrid"></div>
+        <div class="srow">
+          <div class="sgroup"><div class="slabel">Speed</div>
+            <div class="sstep"><button id="sslow">&minus;</button><span id="sspeed">1.0&times;</span><button id="sfast">+</button></div></div>
+          <div class="sgroup"><div class="slabel">Digital effect</div>
+            <div class="sseg" id="seffect"><button data-v="0">Off</button><button data-v="0.5">Light</button><button data-v="1">Full</button></div></div>
+          <button id="stest"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Test</button>
+        </div>
+      </div>
+      <div class="spane hidden" id="s-theme">
+        <div class="ssec">Colours</div>
+        <div class="slabel">Colour</div>
+        <div id="sthemes"></div>
+        <div class="slabel">Mode colours</div>
+        <div class="sseg" id="smodec"><button data-v="1">On</button><button data-v="0">Off</button></div>
+        <div class="shint">On: the screens take the colour of Echo's mode (private, night, quiet, DND, mic off).</div>
+        <div id="sthint" class="shint"></div>
+        <div class="slabel">Reactive</div>
+        <div class="sseg" id="sreact"><button data-v="0">Off</button><button data-v="1">On</button></div>
+        <div class="shint" id="sreacth">On: everything but the center turns prismatic with the music, more the louder the song. Needs Center → Music ring on Intense.</div>
+        <div class="ssec">Layout and motion</div>
+        <div class="slabel">Layout</div>
+        <div class="sseg" id="slayout"><button data-v="minimal">Minimal</button><button data-v="detailed">Detailed</button></div>
+        <div class="shint">Detailed: live info around the center when resting (weather, alarms, music, temperatures…) and above and below it in the hub.</div>
+        <div class="slabel">Animations</div>
+        <div class="sseg" id="sanim"><button data-v="1">1×</button><button data-v="2">2× faster</button><button data-v="3">3× faster</button></div>
+        <div class="shint">Speeds up every transition: power on and off, tabs, pages, panels.</div>
+      </div>
+      <div class="spane hidden" id="s-tabs">
+        <div class="slabel">Order of the tabs <span class="ssub">P1, P2 = page of the hub · eye = show or hide in the hub · ⏻ = on / off</span></div>
+        <div id="sorder"></div>
+        <div class="slabel">Page of the moment</div>
+        <div class="sseg" id="smoment"><button data-v="off">Off</button><button data-v="on">On</button></div>
+        <div class="shint">On: when you turn the hub on, it opens the page with Weather or Agenda in the morning and the page with Music in the evening.</div>
+      </div>
+      <div class="spane hidden" id="s-reactor">
+        <div class="ssec">Look</div>
+        <div class="slabel">Style</div>
+        <div class="sseg" id="sstyle"><button data-v="halo">Halo</button><button data-v="reactor">Reactor</button></div>
+        <div class="ssec">Text in the center</div>
+        <div class="slabel">Main text</div>
+        <div class="sseg wrap" id="srbig"></div>
+        <div class="slabel">Small line</div>
+        <div class="sseg wrap" id="srsmall"></div>
+        <div id="srprev"><div id="srcirc"><div id="srbigp"></div><div id="srsmallp"></div></div>
+          <div class="shint">Preview. Timers, alarms and the shutdown countdown still take over the center.</div></div>
+      </div>
+      <div class="spane hidden" id="s-ring">
+        <div class="ssec">Ring</div>
+        <div class="slabel">Music ring</div>
+        <div class="sseg" id="sviz"><button data-v="off">Off</button><button data-v="on">On</button><button data-v="intense">Intense</button></div>
+        <div class="shint">A ring around the center follows the music playing on the PC. Intense also pulses the center to the beat.</div>
+        <div class="slabel">Ring style</div>
+        <div class="sseg wrap" id="svizst"><button data-v="bars">Bars</button><button data-v="line">Line</button><button data-v="twist">Twist</button><button data-v="dots">Dots</button><button data-v="blob">Blob</button></div>
+        <div class="slabel">Ring colour</div>
+        <div class="sseg" id="svizcol"><button data-v="theme">Theme</button><button data-v="prism">Prism</button><button data-v="reactive">Reactive</button></div>
+        <div class="shint">Reactive: the theme colour turns into Prism from the center outwards, more the louder the song.</div>
+        <div class="ssec">Movement</div>
+        <div class="slabel">Bass</div>
+        <div class="sseg" id="svizbass"><button data-v="bottom">Bottom</button><button data-v="top">Top</button></div>
+        <div class="slabel">Ring spin</div>
+        <div class="sseg" id="svizspin"><button data-v="off">Off</button><button data-v="on">On</button></div>
+        <div class="shint">On: the ring slowly turns, faster when the music is loud. Off: it stays still.</div>
+        <div class="slabel">Beat timing</div>
+        <div class="stime" id="sbeat"><button data-d="-20">&minus;</button><b></b><button data-d="20">+</button></div>
+        <div class="shint">If the pulse comes after the beat you hear, press +; if it comes before, press &minus;.</div>
+      </div>
+      <div class="spane hidden" id="s-lock">
+        <div class="jlabel">PASSWORD</div>
+        <div class="sapprow"><span id="slkst"></span><button id="slkpw">Choose a password</button></div>
+        <div class="shint">4 to 10 digits, kept only on this device. It's the same one as the Security tab.</div>
+        <div class="jlabel">LOCK ECHOPAD</div>
+        <div class="sapprow"><button id="slkgo">Lock now</button></div>
+        <div class="shint">Or hold the centre for a moment, from any screen where you see it. EchoPad opens again with the password, or from your phone (Security tab).</div>
+      </div>
+      <div class="spane hidden" id="s-apps">
+        <div class="slabel">Apps on the EchoPad tab <span class="ssub">up to 6, in the order you tap them</span></div>
+        <div id="sapps" class="sgrid"></div>
+        <div class="shint">Only the apps installed on this PC are listed.</div>
+      </div>
+      <div class="spane hidden" id="s-weather">
+        <div class="slabel">City for the weather</div>
+        <div id="swcity" class="shint"></div>
+        <div class="srow" id="swrow"><input id="swq" type="text" placeholder="Type a city…" autocomplete="off" spellcheck="false">
+          <button id="swgo">Search</button><button id="swloc">Use my location</button></div>
+        <div id="swres" class="sgrid"></div>
+        <div class="shint">Forecasts by Open-Meteo (free, no account). "Use my location" finds your approximate position from your internet connection (ipapi.co).</div>
+      </div>
+      <div class="spane hidden" id="s-privacy">
+        <div class="slabel">Offline mode</div>
+        <div class="sseg" id="soff"><button data-v="1">On</button><button data-v="0">Off</button></div>
+        <div class="shint" id="sofftxt"></div>
+        <div class="slabel">What EchoPad sends</div>
+        <div class="shint">Nothing about you, to nobody: no account, no analytics, no EchoPad server. This panel only talks to your PC, on your Wi‑Fi.</div>
+        <div class="shint">With offline mode off, the PC asks a few public services for: the weather (Open-Meteo gets your city's coordinates), your city if you haven't set one (ipapi.co), synced lyrics (LRCLIB gets the song title), the length of a YouTube video when the browser doesn't tell it, and one ping to 1.1.1.1 for the Info tab. Once a day it also asks GitHub whether a new EchoPad is out (Settings → Updates).</div>
+      </div>
+      <div class="spane hidden" id="s-update">
+        <div class="slabel">EchoPad on the PC</div>
+        <div class="sapprow"><span id="supv"></span><button class="hidden" id="supgo">Update now</button><button id="supchk">Check now</button></div>
+        <div class="slabel">Updates</div>
+        <div class="sseg" id="supm"><button data-v="auto">Automatic</button><button data-v="ask">Ask first</button><button data-v="off">Off</button></div>
+        <div class="shint" id="suphint"></div>
+        <div class="shint">Updates come from EchoPad's GitHub releases and are checked against their SHA-256 sums. EchoPad Control and Echo update together with EchoPad. The Android app updates from the PC (Settings → App, inside the app).</div>
+      </div>
+      <div class="spane hidden" id="s-pair">
+        <div class="slabel">Connect another device</div>
+        <div class="sseg" id="spwhere"><button data-v="home">At home</button><button data-v="away">Anywhere</button></div>
+        <div class="sseg" id="sppage"><button data-v="panel">EchoPad</button><button data-v="control">Control for phones</button></div>
+        <div class="shint hidden" id="spnovpn">To use Control away from home, also on mobile data, install Tailscale (free) on the PC and on the phone, with the same account. Then the code appears here.</div>
+        <div id="spair"><div id="spqr"></div><div id="sptxt">
+          <div class="shint" id="sphow"></div>
+          <code id="spurl"></code>
+          <div class="shint">Anyone with this address can control the PC: don't share it.</div></div></div>
+        <div class="slabel">Away from home</div>
+        <div class="sseg" id="sany"><button data-v="0">Home Wi‑Fi only</button><button data-v="1">Also on mobile data</button></div>
+        <div class="shint" id="sanytxt"></div>
+        <div class="slabel">As an app</div>
+        <div class="shint">iPhone and iPad: open the address in your browser (Safari, Firefox…), tap Share, then "Add to Home Screen". Android: use the EchoPad app, or Chrome's menu, "Add to Home screen".</div>
+        <div class="sapprow hidden" id="siosrow"><button id="siosforget">Connect to another PC</button></div>
+        <div class="slabel needj">Echo's voice on this device</div>
+        <div class="sseg needj" id="sspk"><button data-v="auto">Auto</button><button data-v="on">On</button><button data-v="off">Off</button></div>
+        <div class="slabel nolocal">Follow the PC <span class="ssub">open the same tab as EchoPad Control</span></div>
+        <div class="sseg nolocal" id="sfollow"><button data-v="on">On</button><button data-v="off">Off</button></div>
+        <div class="shint needj">Auto: only the Echo set in EchoPad's config (or every tablet, if none is set). This choice stays on this device.</div>
+      </div>
+      <div class="spane hidden" id="s-app">
+        <div class="slabel">This app</div>
+        <div class="sapprow"><span id="sappv"></span><button class="hidden" id="sappgo">Update now</button></div>
+        <div class="slabel">Updates</div>
+        <div class="sseg" id="sappu"><button data-v="auto">Automatic</button><button data-v="ask">Ask first</button><button data-v="off">Off</button></div>
+        <div class="shint" id="sapphint"></div>
+        <div class="slabel apph hidden">Home screen</div>
+        <div class="sseg apph hidden" id="sapph"><button data-v="1">On</button><button data-v="0">Off</button></div>
+        <div class="shint apph hidden">On: EchoPad opens by itself when the device starts and when you press Home. For an Echo Show or a tablet that only runs EchoPad.</div>
+        <div class="slabel">PC</div>
+        <div class="sseg" id="sapp"><button id="sforget">Forget this PC</button></div>
+        <div class="shint">Back to the first screen, to connect to another PC.</div>
+      </div>
+      <div class="spane hidden" id="s-night">
+        <div class="slabel">Echo at night <span class="ssub">dark clock and low brightness</span></div>
+        <div class="sseg" id="snon"><button data-v="1">On</button><button data-v="0">Off</button></div>
+        <div class="srow">
+          <div class="sgroup"><div class="slabel">From</div><div class="stime" data-k="nightFrom"><button data-d="-30">&minus;</button><b></b><button data-d="30">+</button></div></div>
+          <div class="sgroup"><div class="slabel">To</div><div class="stime" data-k="nightTo"><button data-d="-30">&minus;</button><b></b><button data-d="30">+</button></div></div>
+        </div>
+        <div class="srow">
+          <div class="sgroup"><div class="slabel">Dark clock after</div><div class="stime" data-k="nightIdle"><button data-d="-1">&minus;</button><b></b><button data-d="1">+</button></div></div>
+          <div class="sgroup"><div class="slabel">Brightness</div><div class="stime" data-k="nightBri"><button data-d="-1">&minus;</button><b></b><button data-d="1">+</button></div></div>
+        </div>
+        <div class="shint">At the end of the night the panel goes back to its normal brightness. Alarms still show on top.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="music" class="screen slide">
+    <div id="mleft">
+      <div id="mtop">
+        <div id="mart"><span id="martph">🎵</span><img id="martimg" alt=""></div>
+        <div id="minfo">
+          <div id="mtitle">Nothing playing</div>
+          <div id="martist"></div>
+          <div id="malbum"></div>
+          <div id="mplat"></div>
+          <div id="mrate"><button id="mlike" class="mic"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path class="thf" d="M7 10v11H3V10h4zm2 11h8.3a2 2 0 0 0 2-1.6l1.4-7A2 2 0 0 0 18.7 10H14l.9-4.4a1.6 1.6 0 0 0-2.9-1.2L9 9.5V21z"/></svg></button><button id="mdislike" class="mic"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path class="thf" transform="rotate(180 12 12)" d="M7 10v11H3V10h4zm2 11h8.3a2 2 0 0 0 2-1.6l1.4-7A2 2 0 0 0 18.7 10H14l.9-4.4a1.6 1.6 0 0 0-2.9-1.2L9 9.5V21z"/></svg></button></div>
+        </div>
+      </div>
+      <div class="mrow"><span id="mcur" class="mt">0:00</span><div class="mslide" id="mseek"><div class="mtrack"><div class="mfill"></div><div class="mknob"></div></div></div><span id="mdur" class="mt">0:00</span></div>
+      <div id="mctl">
+        <button id="mshuf" class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h4v4M4 20 20 4M20 16v4h-4M14.5 14.5 20 20M4 4l5 5"/></svg></button>
+        <button id="mprev" class="mic"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="2.6" height="14" rx="1"/><path d="M19.5 5.6v12.8a1 1 0 0 1-1.55.83L8.6 12.83a1 1 0 0 1 0-1.66l9.35-6.4a1 1 0 0 1 1.55.83z"/></svg></button>
+        <button id="mplay"></button>
+        <button id="mnext" class="mic"><svg viewBox="0 0 24 24"><path d="M4.5 5.6v12.8a1 1 0 0 0 1.55.83l9.35-6.4a1 1 0 0 0 0-1.66l-9.35-6.4a1 1 0 0 0-1.55.83z"/><rect x="17.4" y="5" width="2.6" height="14" rx="1"/></svg></button>
+        <button id="mrep" class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg><b id="mrep1">1</b></button>
+      </div>
+      <div class="mrow"><button id="mmute" class="mic"></button><div class="mslide" id="mvol"><div class="mtrack"><div class="mfill"></div><div class="mknob"></div></div></div><span id="mvval" class="mt">--</span></div>
+    </div>
+    <div id="mright">
+      <div id="mtabs"><button data-t="lyrics" class="on">Lyrics</button><button data-t="queue">Up next</button><button data-t="lists">Playlists</button><span id="mftitle"></span><span id="msrc"></span><button id="mfull" class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+      <div id="mlyrics"></div>
+      <div id="mqueue" class="hidden"></div>
+      <div id="mlists" class="hidden"></div>
+    </div>
+    <div id="mpair" class="tmsheet"><div class="tmcard">
+      <div id="mphow"><b>Connect Mornye</b>
+        <span>On the PC, open Mornye:</span>
+        <span>Settings → <em>Mornye on your phone</em> → <em>Pair a phone</em></span>
+        <span>Then type its 6 digits here.</span>
+        <div id="mpcode"></div><div id="mpmsg"></div></div>
+      <div id="mpkeys"></div>
+    </div></div>
+  </div>
+
+  <div id="notif" class="screen slide">
+    <div id="nhead">
+      <div id="ntitle">Notifications</div>
+      <div id="nchips"></div>
+      <button id="nclear">Clear all</button>
+    </div>
+    <div id="nlist"></div>
+  </div>
+  <div id="timers" class="screen slide">
+    <div id="tml">
+      <div class="tmhead"><span class="jlabel">TIMERS</span><span class="cnt" id="tmcnt"></span>
+        <button id="tmall">Cancel all</button><button class="tmadd" id="tmaddt" aria-label="New timer">+</button></div>
+      <div id="tmlist"></div>
+    </div>
+    <div id="tmr">
+      <div class="tmhead"><span class="jlabel">ALARMS</span><span class="cnt" id="alcnt"></span>
+        <button class="tmadd" id="tmadda" aria-label="New alarm">+</button></div>
+      <div id="allist"></div>
+    </div>
+    <div class="tmsheet" id="tmnew"><div class="tmcard">
+      <div class="tmch"><span class="jlabel">NEW TIMER</span><button class="tmclose">✕</button></div>
+      <div id="tmquick"></div>
+      <div class="tmrow"><button id="tmminus">−</button><div id="tmcustom">20 min</div><button id="tmplus">+</button>
+        <button id="tmstart" class="tmgo">Start</button></div>
+    </div></div>
+    <div class="tmsheet" id="alnew"><div class="tmcard">
+      <div class="tmch"><span class="jlabel">NEW ALARM</span><button class="tmclose">✕</button></div>
+      <div class="tmrow" id="alpick">
+        <div class="alspin"><button data-d="60">▲</button><b id="alh">07</b><button data-d="-60">▼</button></div>
+        <b class="alcolon">:</b>
+        <div class="alspin"><button data-d="5">▲</button><b id="alm">00</b><button data-d="-5">▼</button></div>
+        <div id="alday">Tomorrow</div>
+      </div>
+      <div id="alrep"></div>
+      <div class="alrow2">
+        <button id="alprio" aria-label="Priority"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16.5h11l-1.4-2V10a4.1 4.1 0 0 0-8.2 0v4.5z"/>
+          <path d="M10.6 19a1.5 1.5 0 0 0 2.8 0"/><path d="M3.6 8.4a8.6 8.6 0 0 1 2-3.6M20.4 8.4a8.6 8.6 0 0 0-2-3.6"/>
+          <path d="M2.4 12.4c0-.9.1-1.7.4-2.5M21.6 12.4c0-.9-.1-1.7-.4-2.5"/></svg><span>Loud</span></button>
+        <button id="alset" class="tmgo">Set alarm</button>
+      </div>
+    </div></div>
+  </div>
+  <div id="info" class="screen slide"><div id="infogrid"></div></div>
+  <div id="games" class="screen slide xs">
+    <div id="gtop"><span class="jlabel">GAMES</span><div id="gnow"></div><div id="gweek"></div></div>
+    <div id="glist"></div>
+  </div>
+  <div id="pc" class="screen slide xs">
+    <div class="xcol" id="pcl">
+      <div class="xhead needj"><span class="jlabel">SHUT DOWN IN</span></div>
+      <div id="pcsd" class="needj"></div>
+      <div id="pcsdinfo" class="needj"></div>
+      <div class="xhead"><span class="jlabel">POWER</span><small>hold to confirm</small></div>
+      <div id="pcpow"></div>
+    </div>
+    <div class="xcol" id="pcr">
+      <div class="xhead"><span class="jlabel">AUDIO OUTPUT</span></div>
+      <div id="pcsinks"></div>
+      <div class="xhead"><span class="jlabel">LAST HOUR</span><small id="pcup"></small></div>
+      <div id="pcgraph"><div id="pcleg"></div><svg viewBox="0 0 100 40" preserveAspectRatio="none"></svg></div>
+    </div>
+  </div>
+  <div id="agenda" class="screen slide xs">
+    <div class="xhead"><span class="jlabel">AGENDA</span><small>appointments, reminders and alarms · next 60 days</small>
+      <span class="sp"></span><button class="tmadd" id="agadd">+</button></div>
+    <div id="aglist"></div>
+    <div class="tmsheet" id="agnew"><div class="tmcard">
+      <div class="tmch"><div class="oschips" id="agkind" style="flex:none"></div><button class="tmclose">✕</button></div>
+      <input id="agtitle" maxlength="80" placeholder="What?">
+      <div class="agrow"><span>DAY</span><button id="agdm">−</button><div class="num" id="agday"></div><button id="agdp">+</button></div>
+      <div class="agrow"><span>TIME</span><button id="agtm">−</button><div class="num" id="agtime"></div><button id="agtp">+</button>
+        <button id="agallday">All day</button><button id="agsave">Save</button></div>
+    </div></div>
+  </div>
+  <div id="recs" class="screen slide xs">
+    <div class="xhead"><span class="jlabel">RECORDINGS</span><small id="rcsum"></small><span class="sp"></span>
+      <div class="oschips" id="rcfilt" style="flex:none"></div><button id="rcfolder">📁 Open folder</button></div>
+    <div id="rcgrid"></div>
+    <div class="tmsheet" id="rcsheet"><div class="tmcard">
+      <div class="tmch"><span class="jlabel" id="rcname"></span><button class="tmclose">✕</button></div>
+      <div id="rcbig"></div>
+      <div id="rcinfo"></div>
+      <div id="rcacts"></div>
+    </div></div>
+  </div>
+  <div id="desk" class="screen slide home">
+    <div id="dkview">
+      <img id="dkimg" alt="">
+      <video id="dkvid" muted playsinline disableremoteplayback></video>
+      <div id="dkpull" title="Show the bar"></div>
+      <div id="dkring"></div>
+      <input id="dkinput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div id="dkhome">
+        <div id="dkleft">
+          <div id="dkstate">
+            <button id="dkpic" aria-label="Show the Echo screen"><i class="mon"></i><i class="ech"></i></button>
+            <b id="dkst"></b>
+            <p id="dkhint"></p>
+            <button id="dkon">Turn on</button>
+          </div>
+          <div id="dkopen"><h3>On Echo now</h3><div id="dkwins"></div></div>
+        </div>
+        <div id="dkright"><h3>Open an app</h3><div id="dkgrid"></div></div>
+        <div id="dkset">
+          <div class="dkset" id="dkside"><div><b>Position</b><small id="dksides"></small></div>
+            <span class="seg"><button data-v="right">Right</button><button data-v="below">Below</button></span></div>
+          <div class="dkset" id="dksize"><div><b id="dksizet">Text size</b><small id="dksizes"></small></div>
+            <span class="seg"><button data-s="small">Small</button><button data-s="medium">Medium</button><button data-s="large">Large</button></span></div>
+          <div class="dkset" id="dkmouse"><div><b>Mouse speed</b><small>1× is the same as on the monitor</small></div>
+            <span class="stp"><button data-v="-1" aria-label="Slower">−</button><b id="dkmousev"></b><button data-v="1" aria-label="Faster">+</button></span></div>
+          <div class="dkset" id="dkopt"><div><b>Button on PC windows</b><small id="dkbtnt"></small></div><button class="sw" id="dkbtn" role="switch"></button></div>
+          <div class="dkset" id="dkgame"><div><b>Turn off while I play</b><small>Two screens can stop G-SYNC</small></div><button class="sw" id="dkgameb" role="switch"></button></div>
+        </div>
+        <div id="dkmsg"></div>
+      </div>
+    </div>
+    <div id="dkbar">
+      <button id="dkhub" title="Back"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
+      <button id="dkapps" class="scr" title="Apps"><svg viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="6" height="6" rx="1.6"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.6"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.6"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.6"/></svg></button>
+      <span id="dktitle">Desktop</span>
+      <button id="dkkbd" class="scr" title="Keyboard"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.4"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg></button>
+      <button id="dktopc" class="scr" title="Move this app to the PC"><svg viewBox="0 0 24 24"><path d="M4 12h12M11 6.5l5.5 5.5-5.5 5.5M20.5 5v14"/></svg>PC</button>
+      <button id="dkmin" class="scr" title="Minimize"><svg viewBox="0 0 24 24"><path d="M6 17h12"/></svg></button>
+      <button id="dkclose" class="scr" title="Close"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      <button id="dkoff" class="men">Turn off</button>
+      <button id="dkgear" class="men" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 7.5h9M18 7.5h2M4 16.5h2M11 16.5h9"/><circle cx="15.5" cy="7.5" r="2.5"/><circle cx="8.5" cy="16.5" r="2.5"/></svg></button>
+    </div>
+  </div>
+  <div id="security" class="screen slide xs">
+    <div class="xcol" id="sel">
+      <div id="seview"><img id="seimg" alt="" hidden><span id="selook">Show the camera</span></div>
+      <div class="serow" id="seflip" hidden><button data-k="mirror">⇆ Mirror</button><button data-k="upside">⇅ Upside down</button></div>
+      <div id="seinfo"></div>
+    </div>
+    <div class="xcol" id="ser">
+      <div class="xhead"><span class="jlabel">SECURITY</span><small id="sestate"></small></div>
+      <button id="sego"><b id="sego1">Start the alarm</b><small id="sego2"></small></button>
+      <div class="serow"><button id="serec">● Record now</button><button id="sepw">Password</button></div>
+      <div class="serow"><span>TIME TO LEAVE</span><div class="oschips" id="seexit"><button data-v="10">10 s</button>
+        <button data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button></div></div>
+      <div class="jlabel">FROM YOUR PHONE</div>
+      <div id="sephone"></div>
+    </div>
+    <div id="seqr" hidden><div id="seqrc"></div><div><b>EchoPad Security</b><p id="seqrt"></p><small>Tap to close</small></div></div>
+  </div>
+  <div id="play" class="screen slide xs idle">
+    <div id="plbg"></div>
+    <div class="xcol" id="pll">
+      <div class="jlabel">NOW PLAYING</div>
+      <div id="plname">—</div>
+      <div id="pltime">0:00</div>
+      <div id="pltoday"></div>
+      <div class="plauto">Opens by itself when a game starts<button id="plauto">On</button></div>
+    </div>
+    <div class="xcol" id="plr">
+      <div id="plg"></div>
+      <div id="plobs"><button id="plrec"><b>● REC</b><small>tap to start</small></button>
+        <button id="plclip"><b>30 s</b><small>save clip</small></button><button id="plclipl"><b>5 min</b><small>save clip</small></button></div>
+    </div>
+    <div id="plnone">No game running<small>It opens by itself when you start a game</small><button id="plgames">Open Games</button></div>
+  </div>
+  <div id="routines" class="screen slide xs">
+    <div class="xhead"><span class="jlabel">ROUTINES</span><small>one tap runs every step in order</small></div>
+    <div id="rtrun" hidden><b id="rtrunname"></b><div class="bar"><i></i></div><span id="rtrunlog"></span>
+      <button id="rtstop">Stop</button></div>
+    <div id="rtlist"></div>
+    <div class="tmsheet" id="rted"><div class="tmcard">
+      <div class="tmch"><input id="rtname" maxlength="24" placeholder="Name"><div class="rticons" id="rticons"></div>
+        <button class="tmclose">✕</button></div>
+      <div class="rttrig"><span>STARTS</span><div id="rttrig"></div></div>
+      <div id="rttrigo"></div>
+      <div id="rtsteps"></div>
+      <div class="rtfoot"><button id="rtadd">+ Add step</button><button class="del" id="rtdel">Delete</button>
+        <button class="save" id="rtsave">Save</button></div>
+    </div></div>
+    <div class="tmsheet" id="rtstep"><div class="tmcard">
+      <div class="tmch"><span class="jlabel">ADD A STEP</span><button class="tmclose">✕</button></div>
+      <div id="rtstypes"></div>
+      <div id="rtsopts"></div>
+      <div class="rtfoot"><button class="save" id="rtsok">Add</button></div>
+    </div></div>
+  </div>
+  <div id="obs" class="screen slide closed">
+    <div id="obl">
+      <div class="jlabel">RECORDING</div>
+      <button id="obrec" aria-label="Record"><i></i></button>
+      <div id="obtime">0:00</div>
+      <div id="obsub">Not recording</div>
+      <div class="oblrow"><button id="obpause" hidden>Pause</button><button id="obsetb">⚙ Settings</button></div>
+    </div>
+    <div id="obr">
+      <div class="obhead"><span class="jlabel">REPLAY BUFFER</span><button id="obrb" class="tgl">Off</button></div>
+      <div class="obrow"><button id="obclip"><b>30 s</b><small>save last 30 s</small></button>
+        <button id="obclipl"><b>5 min</b><small>save last 5 min</small></button></div>
+      <div id="obclipmsg"></div>
+      <div class="jlabel">SCENES</div>
+      <div id="obscenes"></div>
+      <div id="obstats"></div>
+    </div>
+    <div id="obclosed"><div>OBS is closed</div><button id="obopen">Open OBS</button></div>
+    <div class="tmsheet" id="obset"><div class="tmcard">
+      <div class="tmch"><span class="jlabel">RECORDING SETTINGS</span><button class="tmclose">✕</button></div>
+      <div class="osrow"><span>FPS</span><div class="oschips" id="osfps"></div></div>
+      <div class="osrow" id="osrowmode"><span>MODE</span><div class="oschips" id="osmode"></div></div>
+      <div class="osrow" id="osrowbr"><span>BITRATE</span><button id="osminus">−</button><div id="osbr">10 Mbps</div>
+        <button id="osplus">+</button><div class="oschips" id="osbrq"></div></div>
+      <div class="osrow" id="osrowcq" hidden><span>CQ LEVEL</span><button id="oscqm">−</button><div id="oscq">20</div>
+        <button id="oscqp">+</button><div class="oschips" id="oscqq"></div></div>
+      <div class="osrow" id="osrowq"><span>QUALITY</span><div class="oschips" id="osq"></div></div>
+      <div class="osfoot"><div id="osinfo"></div><button id="osapply">Apply</button></div>
+    </div></div>
+  </div>
+  <div id="weather" class="screen slide">
+    <div id="wnow">
+      <div class="jlabel" id="wcity">WEATHER</div>
+      <div id="wmain"><span id="wico">·</span><span id="wtemp">--°</span></div>
+      <div id="wdesc">Loading…</div>
+      <div id="whilo"></div>
+      <div id="wfacts"></div>
+      <div id="wsun"></div>
+      <div id="wupd"></div>
+    </div>
+    <div id="wright">
+      <div class="jlabel">NEXT HOURS</div>
+      <div id="whours"></div>
+      <div class="jlabel">THIS WEEK</div>
+      <div id="wdays"></div>
+    </div>
+  </div>
+
+  <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="jprismg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#4f7dff"/><stop offset=".22" stop-color="#38d6ff"/><stop offset=".42" stop-color="#7dffcf"/>
+    <stop offset=".6" stop-color="#ffe46b"/><stop offset=".8" stop-color="#ff7ab8"/><stop offset="1" stop-color="#a07bff"/></linearGradient></defs></svg>
+  <div id="reactor">
+    <div id="rwave"></div>
+    <div id="rpress"><div id="rtap">
+      <canvas id="rviz"></canvas>
+      <div id="jring">
+        <div class="corew" id="jcorew"><svg viewBox="0 0 100 100">
+          <defs><radialGradient id="jcore"><stop offset="0%" stop-color="var(--jc)" stop-opacity=".9"/>
+            <stop offset="60%" stop-color="var(--jc)" stop-opacity=".25"/><stop offset="100%" stop-color="var(--jc)" stop-opacity="0"/></radialGradient></defs>
+          <circle cx="50" cy="50" r="31" class="core"/>
+        </svg></div>
+        <div id="rpulse"></div>
+        <div class="rlay" id="rinner"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="33.5" class="ringin"/></svg></div>
+        <div class="rlay" id="rhalo"><div id="rhglow"></div><div id="rhcomet"><div id="rhprism"></div></div></div>
+        <div id="rarmed"></div>
+        <svg viewBox="0 0 100 100" class="base" id="rbase">
+          <circle cx="50" cy="50" r="46" class="track"/>
+          <circle cx="50" cy="50" r="46" class="prog" id="jprogc"/>
+        </svg>
+        <div class="rot spinw"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" class="spin"/></svg></div>
+        <div class="rot segsw" id="rsegs"></div>
+        <div id="jringtxt"><div id="jpct">--:--</div><div id="jbat">&nbsp;</div><div id="jbat2"></div></div>
+      </div>
+    </div></div>
+    <div id="rhit"></div>
+  </div>
+
+  <div id="edge"><div class="tab">&lsaquo;</div></div>
+
+  <div id="sbar">
+    <div id="btime" class="it">--:--</div>
+    <div id="bsong"><svg class="n" viewBox="0 0 24 24"><path d="M9 17.5V5.6l10.5-2.1v12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="6.4" cy="17.6" r="2.6" fill="currentColor"/><circle cx="16.9" cy="15.5" r="2.6" fill="currentColor"/></svg><span id="bsongt">—</span></div>
+    <div id="bwx" class="it"></div>
+    <div id="bobs" class="it"><div id="bobsd"></div><small>OBS</small></div>
+    <div id="btemp" class="it"><svg viewBox="0 0 24 24"><path d="M10 4.2a2 2 0 0 1 4 0v9.1a4 4 0 1 1-4 0z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="16.6" r="2" fill="currentColor"/><rect x="11.1" y="8" width="1.8" height="8" rx=".9" fill="currentColor"/></svg><span id="btcpu">--°C</span><span id="btgpu">--</span></div>
+    <div id="bcpu" class="it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9 2.5v3M15 2.5v3M9 18.5v3M15 18.5v3M2.5 9h3M2.5 15h3M18.5 9h3M18.5 15h3"/></svg><span id="bcpuv">--%</span></div>
+    <div id="bbuild" class="it"></div>
+    <div id="bset" class="it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+    <div id="bbell" class="it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span id="bbadge"></span></div>
+  </div>
+  <div id="npop"><div id="nplist"></div><button id="npall">See all &rsaquo;</button></div>
+  <div id="cpop"><div class="jlabel"><span>CPU USAGE</span><b id="cptot"></b></div><div id="cplist"></div></div>
+
+  <div id="rxwash"><canvas class="rxspin" width="96" height="96"></canvas></div>
+  <div id="toast"></div>
+  <div id="nightclock"><b>--:--</b><small></small><i>tap to wake</i></div>
+  <div id="alarmov"><div class="aol">ALARM</div><div class="aot">--:--</div><div class="aob">STOP</div></div>
+  <div id="alert" class="hidden"><span id="alerttext"></span><small>tap to hide</small></div>
+
+<script>/*@include js*/</script>
+</body>
+</html>

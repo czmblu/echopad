@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EchoPad · a control panel for your Linux or Windows PC</title>
+<meta name="description" content="Turn an old tablet, a phone or an Echo Show into a touch control panel for your Linux or Windows PC. Free, open source, runs on your home Wi-Fi, collects nothing.">
+<meta name="theme-color" content="#070b10">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #070b10;      /* fondo dell'app */
+    --deep: #0c1620;      /* pannelli */
+    --line: #1d3442;      /* bordi tenui */
+    --halo: #4fd1ff;      /* il colore dell'Halo (tema Sky) */
+    --halo-r: 79, 209, 255;
+    --ice: #bfeaff;       /* testo principale */
+    --mist: #7f9fb0;      /* testo secondario */
+    --ember: #ffb35c;     /* tema Orange: solo per il pacchetto con Echo */
+    --ember-r: 255, 179, 92;
+    --display: "Chakra Petch", system-ui, sans-serif;
+    --body: "Atkinson Hyperlegible", system-ui, sans-serif;
+    --code: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--void); color: var(--ice); font: 400 18px/1.6 var(--body);
+    -webkit-font-smoothing: antialiased; }
+  a { color: var(--halo); text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--halo); outline-offset: 3px; border-radius: 4px; }
+  h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.15; margin: 0; letter-spacing: .01em; }
+  h2 { font-size: clamp(30px, 4vw, 44px); margin-bottom: 14px; }
+  h3 { font-size: 23px; margin-bottom: 8px; }
+  p { margin: 0 0 14px; }
+  .wrap { width: min(1080px, 100% - 40px); margin: 0 auto; }
+  .lead { color: var(--mist); max-width: 62ch; font-size: 19px; }
+  section { padding: 96px 0 40px; }
+
+  /* ---- testata ---- */
+  header { position: absolute; inset: 0 0 auto; z-index: 5; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 76px; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 600 21px var(--display); color: var(--ice); text-decoration: none; }
+  .brand i { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--halo);
+    box-shadow: 0 0 12px rgba(var(--halo-r), .6); }
+  nav { display: flex; gap: 26px; font-size: 16px; }
+  nav a { color: var(--mist); text-decoration: none; }
+  nav a:hover { color: var(--ice); }
+
+  /* ---- hub (la prima schermata e' l'app stessa) ---- */
+  .hero { position: relative; min-height: 100vh; min-height: 100svh; display: grid; place-items: center;
+    padding: 110px 0 70px; overflow: hidden;
+    background: radial-gradient(ellipse 70% 55% at 50% 38%, rgba(var(--halo-r), .13), transparent 70%), var(--void); }
+  .hero > div { width: 100%; }
+  .hub { position: relative; width: min(980px, 100% - 32px); height: 330px; margin: 0 auto; }
+  .halo { position: absolute; left: 50%; top: 50%; width: 270px; height: 270px; margin: -135px 0 0 -135px; }
+  .halo .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(var(--halo-r), .25); }
+  .halo .glow { position: absolute; inset: 18px; border-radius: 50%;
+    box-shadow: 0 0 60px rgba(var(--halo-r), .35), inset 0 0 40px rgba(var(--halo-r), .18);
+    border: 3px solid rgba(var(--halo-r), .75); }
+  .halo .comet { position: absolute; inset: 18px; border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0 62%, rgba(var(--halo-r), .15) 75%, var(--halo) 99%, transparent 100%);
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+            mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+    animation: spin 9s linear infinite; filter: drop-shadow(0 0 8px var(--halo)); }
+  .halo .face { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .halo time { font: 600 64px/1 var(--display); color: var(--ice); text-shadow: 0 0 24px rgba(var(--halo-r), .5); }
+  .halo small { display: block; margin-top: 8px; color: var(--mist); font-size: 14px; letter-spacing: .12em; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .side { position: absolute; top: 50%; transform: translateY(-50%); display: grid; gap: 12px; width: calc(50% - 160px); }
+  .side.l { left: 0; } .side.r { right: 0; }
+  .card { position: relative; height: 58px; display: flex; align-items: center; gap: 12px; padding: 0 22px;
+    font: 600 19px var(--display); color: var(--ice); background: rgba(12, 22, 32, .85);
+    border: 1.5px solid rgba(var(--halo-r), .35); }
+  .card small { font: 400 13px var(--body); color: var(--mist); white-space: nowrap; }
+  .card svg { width: 22px; height: 22px; flex: none; color: var(--halo); }
+  .side.l .card { justify-content: flex-end; text-align: right; clip-path: polygon(22px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+  .side.r .card { clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 100%, 14px 100%); }
+  .side.l .card:nth-child(1), .side.l .card:nth-child(4) { margin-right: 38px; }
+  .side.r .card:nth-child(1), .side.r .card:nth-child(4) { margin-left: 38px; }
+  .side.l .card small { margin-right: auto; }
+  .side.r .card small { margin-left: auto; }
+
+  .hero-copy { position: relative; text-align: center; margin-top: 46px; }
+  .hero h1 { font-size: clamp(36px, 5.6vw, 66px); font-weight: 700; max-width: 17ch; margin: 0 auto 16px; }
+  .hero .lead { margin: 0 auto 30px; text-align: center; }
+  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; height: 52px; padding: 0 26px; font: 600 17px var(--display);
+    text-decoration: none; color: var(--void); background: var(--halo); border: 0; cursor: pointer;
+    clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+  .btn.ghost { color: var(--ice); background: rgba(var(--halo-r), .12); }
+  .btn:hover { filter: brightness(1.12); }
+
+  /* accensione al caricamento (come nell'app): una volta sola */
+  .ignite .glow { animation: glowIn 1.1s ease-out both; }
+  .ignite .comet { animation: spin 9s linear infinite, fadeIn .6s ease-out .5s both; }
+  .ignite .halo time { animation: fadeIn .5s ease-out .7s both; }
+  .ignite .side .card { animation: slideOut .55s cubic-bezier(.2, .8, .2, 1) both; }
+  .ignite .side.l .card { --dx: 60px; } .ignite .side.r .card { --dx: -60px; }
+  .ignite .side .card:nth-child(1) { animation-delay: .95s; } .ignite .side .card:nth-child(2) { animation-delay: 1.02s; }
+  .ignite .side .card:nth-child(3) { animation-delay: 1.09s; } .ignite .side .card:nth-child(4) { animation-delay: 1.16s; }
+  @keyframes glowIn { 0% { opacity: 0; transform: scale(.85); } 40% { opacity: 1; } 55% { opacity: .35; } 100% { opacity: 1; transform: none; } }
+  @keyframes fadeIn { from { opacity: 0; } }
+  @keyframes slideOut { from { opacity: 0; transform: translateX(var(--dx)); } }
+  @media (prefers-reduced-motion: reduce) {
+    .halo .comet, .ignite .comet { animation: none; }
+    .ignite .glow, .ignite .halo time, .ignite .side .card { animation: none; }
+  }
+
+  /* ---- passaggi ---- */
+  .steps { display: grid; gap: 22px; margin-top: 40px; counter-reset: step; }
+  .step { display: grid; grid-template-columns: 300px 1fr; gap: 40px; align-items: center; padding: 34px;
+    background: var(--deep); border: 1px solid var(--line); border-radius: 22px; }
+  .step .art { aspect-ratio: 4 / 3; display: grid; place-items: center; border-radius: 14px;
+    background: radial-gradient(circle at 50% 45%, rgba(var(--halo-r), .12), transparent 70%), #08111a; }
+  .step .art svg { width: 86%; height: auto; }
+  .num { display: inline-grid; place-items: center; width: 40px; height: 40px; margin-bottom: 14px; border-radius: 50%;
+    border: 2px solid var(--halo); font: 700 18px var(--display); color: var(--halo);
+    box-shadow: 0 0 14px rgba(var(--halo-r), .35); }
+  .step > div, .pack, .device, .two > div, .privacy > div { min-width: 0; }   /* i comandi lunghi scorrono dentro il riquadro */
+  .step p { color: var(--mist); max-width: 58ch; }
+  .step p b { color: var(--ice); }
+
+  pre { position: relative; margin: 14px 0 6px; padding: 16px 18px; padding-right: 92px; overflow-x: auto;
+    background: #050a0f; border: 1px solid var(--line); border-radius: 12px; font: 15px/1.7 var(--code); color: #d7f2ff; }
+  pre .c { color: #5f7f90; }
+  .copy { position: absolute; top: 10px; right: 10px; height: 32px; padding: 0 12px; font: 600 13px var(--body);
+    color: var(--ice); background: rgba(var(--halo-r), .12); border: 1px solid rgba(var(--halo-r), .35); border-radius: 8px; cursor: pointer; }
+  .copy.done { color: var(--void); background: var(--halo); }
+
+  /* ---- pacchetti ---- */
+  .packs { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 36px; }
+  .pack { padding: 32px; border-radius: 22px; background: var(--deep); border: 1.5px solid rgba(var(--halo-r), .35); }
+  .pack.full { border-color: rgba(var(--ember-r), .45);
+    background: radial-gradient(ellipse at 100% 0, rgba(var(--ember-r), .1), transparent 60%), var(--deep); }
+  .pack h3 { font-size: 28px; }
+  .pack.full h3 { color: var(--ember); }
+  .pack .who { color: var(--mist); margin-bottom: 18px; }
+  .pack ul { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 9px; }
+  .pack li { position: relative; padding-left: 26px; }
+  .pack li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 11px; height: 11px; border-radius: 50%;
+    border: 2px solid var(--halo); }
+  .pack.full li::before { border-color: var(--ember); }
+  .pack .need { font-size: 16px; color: var(--mist); border-top: 1px solid var(--line); padding-top: 14px; margin: 0; }
+  .pack pre { margin-top: 16px; }
+
+  /* ---- dispositivi ---- */
+  .devices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 36px; }
+  .device { padding: 24px; border-radius: 18px; border: 1px solid var(--line); background: var(--deep); }
+  .device svg { width: 54px; height: 54px; color: var(--halo); margin-bottom: 12px; }
+  .device h3 { font-size: 20px; }
+  .device p { font-size: 16px; color: var(--mist); margin: 0; }
+
+  /* ---- privacy ---- */
+  .privacy { display: grid; grid-template-columns: 1fr 1.25fr; gap: 48px; align-items: start; }
+  .promise { font: 600 clamp(26px, 3.2vw, 36px)/1.25 var(--display); margin-bottom: 22px; }
+  .facts { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .facts li { padding: 16px 18px; border-left: 3px solid var(--halo); background: rgba(var(--halo-r), .05); border-radius: 0 12px 12px 0; }
+  .facts b { display: block; color: var(--ice); }
+  .facts span { color: var(--mist); font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  caption { text-align: left; color: var(--mist); padding-bottom: 12px; }
+  th, td { text-align: left; vertical-align: top; padding: 12px 10px; border-bottom: 1px solid var(--line); }
+  th { font: 600 15px var(--display); color: var(--mist); }
+  td:first-child { color: var(--ice); }
+  td { color: var(--mist); }
+
+  /* ---- requisiti e domande ---- */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+  .req { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+  .req li { padding-bottom: 12px; border-bottom: 1px solid var(--line); color: var(--mist); }
+  .req b { color: var(--ice); }
+  details { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; padding: 16px 0; font: 600 18px var(--display); list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--halo); font-size: 22px; line-height: 1; transition: transform .2s; }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { color: var(--mist); }
+
+  footer { margin-top: 90px; padding: 34px 0 50px; border-top: 1px solid var(--line); color: var(--mist); font-size: 15px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+  /* ---- schermi piccoli ---- */
+  /* ---- schermate vere ---- */
+  .shots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; margin: 34px 0 0; }
+  .shots figure { margin: 0; }
+  .shots img { display: block; width: 100%; height: auto; border: 1.5px solid rgba(var(--halo-r), .3); border-radius: 10px; }
+  .shots figcaption { margin-top: 8px; color: var(--mist); font-size: 16px; }
+  @media (max-width: 900px) {
+    .side { display: none; }
+    .hub { height: 280px; }
+    .step { grid-template-columns: 1fr; gap: 22px; padding: 24px; }
+    .step .art { max-width: 380px; }
+    .packs, .privacy, .two { grid-template-columns: 1fr; }
+    .devices { grid-template-columns: 1fr 1fr; }
+    nav { display: none; }
+  }
+  @media (max-width: 520px) {
+    .shots { grid-template-columns: 1fr; }
+    body { font-size: 17px; }
+    .devices { grid-template-columns: 1fr; }
+    .halo { transform: scale(.85); }
+    section { padding-top: 70px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top"><i aria-hidden="true"></i>EchoPad</a>
+    <nav aria-label="Sections">
+      <a href="#screens">Screens</a>
+      <a href="#install">Install</a>
+      <a href="#packages">Packages</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">Questions</a>
+      <a href="https://github.com/czmblu/echopad">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- La prima schermata e' l'hub dell'app, ricostruito: centro con l'ora vera e schede ai lati -->
+  <div class="hero" id="hero">
+    <div>
+      <div class="hub" aria-hidden="true">
+        <div class="side l">
+          <div class="card"><small>Playing</small>Music<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
+          <div class="card"><small>3 new</small>Notifications<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20h4"/></svg></div>
+          <div class="card"><small>Recording</small>OBS<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></div>
+          <div class="card"><small>2 h today</small>Games<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M16 12h.01M18 14h.01"/></svg></div>
+        </div>
+        <div class="halo">
+          <div class="ring"></div><div class="glow"></div><div class="comet"></div>
+          <div class="face"><time id="clock">21:47</time><small id="date">SAT 28 NOV</small></div>
+        </div>
+        <div class="side r">
+          <div class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 18a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 11a3.5 3.5 0 0 1-1 7z"/></svg>Weather<small>14° clear</small></div>
+          <div class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Echo<small>listening</small></div>
+          <div class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 15v-3M12 15V9M16 15v-5"/></svg>Info<small>All OK</small></div>
+          <div class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>PC<small>52 °C</small></div>
+        </div>
+      </div>
+      <div class="hero-copy wrap">
+        <h1>Your PC, on the tablet beside it.</h1>
+        <p class="lead">EchoPad turns an old tablet, a phone or an Echo Show into a touch panel for your Linux or Windows PC: music, notifications, OBS, games, weather and an optional offline voice assistant. Free, open source, and it runs on your own PC, not in a cloud.</p>
+        <div class="cta">
+          <a class="btn" href="#install">Set it up in 3 steps</a>
+          <a class="btn ghost" href="https://github.com/czmblu/echopad">Source code on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Schermate (fatte con tools/screenshots.py, dati inventati) ===== -->
+  <section id="screens">
+    <div class="wrap">
+      <h2>What it looks like</h2>
+      <p class="lead">Real screens of the panel, filled with made-up data.</p>
+      <div class="shots">
+        <figure><img src="img/hub.jpg" width="1576" height="788" loading="lazy" alt="The hub: a glowing ring with a timer in the centre, tabs on both sides"><figcaption>The hub, where every tab starts</figcaption></figure>
+        <figure><img src="img/music.jpg" width="1576" height="788" loading="lazy" alt="Music tab with cover, controls and synced lyrics"><figcaption>Music, with lyrics that follow the song</figcaption></figure>
+        <figure><img src="img/echo.jpg" width="1576" height="788" loading="lazy" alt="The voice assistant Echo, with its log and mode buttons"><figcaption>Echo, the offline assistant of the full package</figcaption></figure>
+        <figure><img src="img/notifications.jpg" width="1576" height="788" loading="lazy" alt="Notifications from the PC, grouped by app"><figcaption>Notifications from the PC</figcaption></figure>
+        <figure><img src="img/obs.jpg" width="1576" height="788" loading="lazy" alt="OBS tab while recording, with the replay buffer and scenes"><figcaption>OBS: record, pause and save the last minutes</figcaption></figure>
+        <figure><img src="img/weather.jpg" width="1576" height="788" loading="lazy" alt="Weather tab: now, next hours and the week"><figcaption>Weather</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Passaggi ===== -->
+  <section id="install">
+    <div class="wrap">
+      <h2>Set it up in three steps</h2>
+      <p class="lead">About five minutes. You need a PC with Linux (Mint, Ubuntu, Fedora…) or Windows 10/11, and any device with a screen and Wi‑Fi.</p>
+
+      <div class="steps">
+        <article class="step">
+          <div class="art" aria-hidden="true">
+            <!-- monitor con il terminale -->
+            <svg viewBox="0 0 240 180" fill="none">
+              <rect x="22" y="18" width="196" height="122" rx="10" stroke="#4fd1ff" stroke-width="3"/>
+              <path d="M98 140l-8 24h60l-8-24" stroke="#4fd1ff" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M78 164h84" stroke="#4fd1ff" stroke-width="3" stroke-linecap="round"/>
+              <rect x="36" y="32" width="168" height="94" rx="4" fill="#050a0f"/>
+              <path d="M46 50l10 7-10 7" stroke="#4fd1ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M64 64h56" stroke="#bfeaff" stroke-width="3" stroke-linecap="round"/>
+              <path d="M46 82h92M46 98h70" stroke="#3b5d6e" stroke-width="3" stroke-linecap="round"/>
+              <path d="M46 114h40" stroke="#4fd1ff" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <span class="num">1</span>
+            <h3>Install it on your PC</h3>
+            <p>Open a terminal and paste these lines. The first one installs the few tools EchoPad uses; the rest downloads EchoPad and installs it in your home folder. <b>No root, nothing system-wide</b>, and it starts by itself at every login.</p>
+<pre><code><span class="c"># tools (once)</span>
+sudo apt install git playerctl wmctrl xdotool pulseaudio-utils \
+    python3-qrcode python3-websockets ffmpeg
+<span class="c"># EchoPad</span>
+git clone https://github.com/czmblu/echopad.git
+cd echopad/light
+./install.sh</code><button class="copy" type="button">Copy</button></pre>
+            <p>On <b>Windows</b>, download <code>echopad-windows-X.Y.Z.zip</code> from the <a href="https://github.com/czmblu/echopad/releases">Releases</a>, extract it and double-click <code>install.cmd</code>.</p>
+            <p>Want the voice assistant too? Use <code>cd echopad/full</code> instead of <code>light</code> (see <a href="#packages">the two packages</a>), or <code>install-full.cmd</code> on Windows.</p>
+          </div>
+        </article>
+
+        <article class="step">
+          <div class="art" aria-hidden="true">
+            <!-- QR sul monitor e telefono che lo inquadra -->
+            <svg viewBox="0 0 240 180" fill="none">
+              <rect x="14" y="22" width="136" height="96" rx="8" stroke="#3b5d6e" stroke-width="3"/>
+              <rect x="50" y="36" width="64" height="64" rx="4" fill="#e8f7ff"/>
+              <g fill="#070b10">
+                <rect x="56" y="42" width="16" height="16"/><rect x="92" y="42" width="16" height="16"/><rect x="56" y="78" width="16" height="16"/>
+                <rect x="78" y="44" width="6" height="6"/><rect x="78" y="56" width="6" height="12"/><rect x="88" y="66" width="6" height="6"/>
+                <rect x="96" y="76" width="12" height="6"/><rect x="80" y="84" width="6" height="10"/><rect x="100" y="88" width="8" height="6"/>
+              </g>
+              <path d="M60 118l-4 18h52l-4-18" stroke="#3b5d6e" stroke-width="3"/>
+              <rect x="150" y="54" width="68" height="114" rx="12" fill="#0c1620" stroke="#4fd1ff" stroke-width="3"/>
+              <path d="M164 80v-8h8M204 80v-8h-8M164 136v8h8M204 136v8h-8" stroke="#4fd1ff" stroke-width="3" stroke-linecap="round"/>
+              <rect x="170" y="86" width="28" height="28" rx="2" fill="#e8f7ff" opacity=".85"/>
+              <path d="M184 154h0" stroke="#4fd1ff" stroke-width="6" stroke-linecap="round"/>
+              <path d="M118 68c14-6 24-6 34 0" stroke="#4fd1ff" stroke-width="2.5" stroke-dasharray="4 5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <span class="num">2</span>
+            <h3>Scan the QR code</h3>
+            <p>When the installer finishes, your browser opens a page with a <b>QR code</b>. Put the tablet or phone on the <b>same Wi‑Fi</b> as the PC and scan it with its camera. That's the pairing: the code carries a private key, so only your devices can use the panel.</p>
+            <p>Lost the page? It's always at <code>http://127.0.0.1:8765/pair</code> on the PC, or in <b>Settings → Connect</b> on any panel.</p>
+          </div>
+        </article>
+
+        <article class="step">
+          <div class="art" aria-hidden="true">
+            <!-- tablet appoggiato accanto alla tastiera, con l'hub -->
+            <svg viewBox="0 0 240 180" fill="none">
+              <path d="M40 150l18-26h120l18 26" stroke="#3b5d6e" stroke-width="3" stroke-linejoin="round"/>
+              <rect x="34" y="34" width="172" height="100" rx="12" fill="#0c1620" stroke="#4fd1ff" stroke-width="3"/>
+              <circle cx="120" cy="84" r="27" stroke="#4fd1ff" stroke-width="3"/>
+              <circle cx="120" cy="84" r="34" stroke="#4fd1ff" stroke-opacity=".3" stroke-width="2"/>
+              <path d="M112 84h16" stroke="#bfeaff" stroke-width="4" stroke-linecap="round"/>
+              <path d="M52 62h40M52 78h34M52 94h34M52 110h40M148 62h40M154 78h34M154 94h34M148 110h40" stroke="#4fd1ff" stroke-opacity=".55" stroke-width="7" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <span class="num">3</span>
+            <h3>Leave it next to your desk</h3>
+            <p><b>Double‑tap the ring</b> to open the hub, tap a tab to open it, swipe right anywhere to come back. The gear at the bottom opens the settings: themes, the order of the tabs, which apps go on the panel, the weather city.</p>
+            <p>To keep it full screen, use the Android app or add it to the home screen. Each device is explained <a href="#devices">below</a>.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Pacchetti ===== -->
+  <section id="packages">
+    <div class="wrap">
+      <h2>Two packages: pick one</h2>
+      <p class="lead">Both are free. You can start with Light and install Full later: it keeps your settings.</p>
+      <div class="packs">
+        <article class="pack">
+          <h3>Light</h3>
+          <p class="who">The panel on its own. Small, quick, no extra downloads.</p>
+          <ul>
+            <li>Music from YouTube Music, Spotify or any player, with synced lyrics</li>
+            <li>Notifications from Discord, WhatsApp, Signal, Telegram, Steam…</li>
+            <li>OBS: record, clips, replay buffer, scenes</li>
+            <li>Steam and Minecraft games with playtime</li>
+            <li>PC info, temperatures, routines, weather</li>
+          </ul>
+          <p class="need">Needs: Python 3.10+ (already on your PC). Uses about 1 MB.</p>
+<pre><code>cd echopad/light && ./install.sh</code><button class="copy" type="button">Copy</button></pre>
+        </article>
+        <article class="pack full">
+          <h3>Full, with Echo</h3>
+          <p class="who">Everything in Light, plus Echo: a voice assistant that runs entirely on your PC.</p>
+          <ul>
+            <li>Say "Hey Echo", then ask: timers, alarms, music, weather, open apps</li>
+            <li>Alarms ring on the tablet even when the PC is off</li>
+            <li>Private mode: Echo answers only in your headphones</li>
+            <li>Night mode dims screens and lights; quiet and do‑not‑disturb modes</li>
+            <li>Speech recognition with Whisper, offline after the first download</li>
+          </ul>
+          <p class="need">Needs: a microphone and about 3 GB of disk. An NVIDIA GPU makes Echo answer much faster. English only.</p>
+<pre><code>sudo apt install python3-venv
+cd echopad/full && ./install.sh</code><button class="copy" type="button">Copy</button></pre>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Dispositivi ===== -->
+  <section id="devices">
+    <div class="wrap">
+      <h2>On every screen you own</h2>
+      <p class="lead">The panel is a web page served by your PC, so anything with a browser works. These make it feel like a real device.</p>
+      <div class="devices">
+        <article class="device">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="13" y="5" width="22" height="38" rx="4"/><path d="M21 37h6"/></svg>
+          <h3>Android</h3>
+          <p>Install the EchoPad app from the <a href="https://github.com/czmblu/echopad/releases">Releases</a>, scan the QR code and pick "EchoPad". Full screen, screen always on, updates itself from your PC.</p>
+        </article>
+        <article class="device">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="13" y="5" width="22" height="38" rx="6"/><path d="M21 9h6"/></svg>
+          <h3>iPhone and iPad</h3>
+          <p>Scan the QR code, open it in your browser (Safari, Firefox…), then tap Share and "Add to Home Screen". It opens full screen with its own icon. <a href="https://github.com/czmblu/echopad/blob/main/ios/README.md">Step by step</a>.</p>
+        </article>
+        <article class="device">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 12h36v20H6z"/><path d="M10 32l-4 8h36l-4-8"/><circle cx="24" cy="22" r="5"/></svg>
+          <h3>Echo Show</h3>
+          <p>Where EchoPad was born: an Echo Show 5 running LineageOS, with the app as its home screen. <a href="https://github.com/czmblu/echopad/blob/main/docs/echo-show.md">How it works</a>. Its camera can also watch the room, with the <b>Security</b> tab: an alarm that locks EchoPad, clips when something moves, and a page to check from your phone, even with the PC off.</p>
+        </article>
+        <article class="device">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="9" width="38" height="26" rx="3"/><path d="M17 41h14M24 35v6"/></svg>
+          <h3>The PC itself</h3>
+          <p>EchoPad Control, in your apps menu, shows what is running and has the panel inside. It works as a remote: your devices open the tab you open there. There is a version for phones too, Android and iPhone, with its own icon.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Privacy ===== -->
+  <section id="privacy">
+    <div class="wrap privacy">
+      <div>
+        <h2>Private by design</h2>
+        <p class="promise">EchoPad collects nothing. There is no account, no analytics and no EchoPad server: nothing to send your data to, now or ever.</p>
+        <ul class="facts">
+          <li><b>It stays on your Wi‑Fi</b><span>Your tablet or phone talks only to your PC, over your home network, or your own VPN if you want EchoPad Control away from home.</span></li>
+          <li><b>Your data stays on your PC</b><span>Settings, notifications, playtime and history are plain files in your home folder.</span></li>
+          <li><b>The camera's pictures stay on the device</b><span>Security keeps its clips and password on the device with the camera. An alert is only a short text, and it's off until you turn it on.</span></li>
+          <li><b>Echo listens locally</b><span>The wake word and speech recognition run on your PC. Your voice is never uploaded.</span></li>
+          <li><b>One switch for zero traffic</b><span>Settings → Privacy → Offline mode: EchoPad and Echo stop talking to anything on the internet. You only lose the weather, the lyrics and the ping.</span></li>
+        </ul>
+      </div>
+      <div>
+        <table>
+          <caption>A few features need the internet. This is the complete list of what goes out, and what each service receives.</caption>
+          <thead><tr><th scope="col">Feature</th><th scope="col">Service</th><th scope="col">What it receives</th></tr></thead>
+          <tbody>
+            <tr><td>Weather</td><td>Open‑Meteo</td><td>the coordinates of your city</td></tr>
+            <tr><td>Finding your city, only until you set one</td><td>ipapi.co</td><td>a request from your connection (your public IP)</td></tr>
+            <tr><td>Synced lyrics</td><td>LRCLIB</td><td>title, artist and length of the song</td></tr>
+            <tr><td>Security alerts (off until you turn them on)</td><td>ntfy</td><td>a short text, the device's address on your network and a random topic name; never pictures</td></tr>
+            <tr><td>The same alerts, only when your network blocks ntfy</td><td>Cloudflare</td><td>a request for the address of ntfy.sh</td></tr>
+            <tr><td>Song length, when the browser doesn't tell it</td><td>YouTube</td><td>the ID of the video you are already playing there</td></tr>
+            <tr><td>Ping in the Info tab</td><td>1.1.1.1</td><td>one ping packet</td></tr>
+            <tr><td>Updates, once a day (you can turn them off)</td><td>GitHub</td><td>a request for the latest release, and the download if it's newer</td></tr>
+            <tr><td>Installing the Full package</td><td>PyPI, GitHub, Hugging Face</td><td>normal downloads of the speech models</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Requisiti e domande ===== -->
+  <section id="faq">
+    <div class="wrap two">
+      <div>
+        <h2>What you need</h2>
+        <ul class="req">
+          <li><b>Linux (X11 or Wayland) or Windows 10/11.</b> Tested on Linux Mint 22 Cinnamon, Ubuntu 24.04 GNOME and Windows 11. On Wayland, bringing windows to the front needs a small extension.</li>
+          <li><b>Python 3.10 or newer.</b> It comes with every recent distribution; on Windows the installer gets it from python.org.</li>
+          <li><b>A device on the same Wi‑Fi</b> with a browser: Android, iPhone, iPad, an Echo Show with LineageOS, another PC.</li>
+          <li><b>For Echo:</b> a microphone, 3 GB of disk, ideally an NVIDIA GPU.</li>
+          <li><b>macOS:</b> not yet.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Questions</h2>
+        <details>
+          <summary>Can I try it before installing?</summary>
+          <p>Yes: download only <b>EchoPad Control</b> (<code>echopad-control-X.Y.Z.tar.gz</code> in the releases) and run <code>./install.sh</code>. Without EchoPad on your PC it says "EchoPad not connected" and opens a <b>virtual EchoPad</b> on your screen: the real panel, where nothing you press has any effect. Music and notifications are made up, there's no Echo voice assistant, and the virtual EchoPad sends nothing to the internet. It keeps itself up to date from GitHub (you can turn that off).</p>
+        </details>
+        <details>
+          <summary>Is it really free?</summary>
+          <p>Yes. MIT license, no paid version, no ads. Ideas and bug reports are welcome in the GitHub issues.</p>
+        </details>
+        <details>
+          <summary>Can someone else on my Wi‑Fi control my PC?</summary>
+          <p>Only with the address from your QR code, which contains a private key. Don't share it. To change the key, delete <code>~/.config/echopad/token</code> and restart EchoPad: every device will need to scan again.</p>
+        </details>
+        <details>
+          <summary>Does it work outside my home?</summary>
+          <p>EchoPad Control does, also on mobile data, through a VPN of your own: install Tailscale (free for personal use) on the PC and on the phone, then pick <b>Control for phones</b> and <b>Anywhere</b> next to the QR code. Only your own devices get in. With an Echo Show at home, Control opens even when the PC is off, and can turn it on. The panel itself is for your home Wi‑Fi. The Security page works the same way. Never open EchoPad's port on your router.</p>
+        </details>
+        <details>
+          <summary>The tablet says "Wrong or old code"</summary>
+          <p>The key changed or the address was mistyped. Open the QR code again on the PC (<code>http://127.0.0.1:8765/pair</code>) and scan it.</p>
+        </details>
+        <details>
+          <summary>How do I remove it?</summary>
+          <p>Run <code>./uninstall.sh</code> in the folder you installed from. Add <code>--purge</code> to delete your settings too.</p>
+        </details>
+        <details>
+          <summary>Who made it?</summary>
+          <p>A student who wanted a sci‑fi control panel next to the PC. The features are a pretty random mix, but handy in everyday use: that's where they come from, and where they get tested, on real hardware.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>EchoPad is free software under the MIT license.</span>
+    <a href="https://github.com/czmblu/echopad">github.com/czmblu/echopad</a>
+  </div>
+</footer>
+
+<script>
+  // l'ora vera al centro, come nell'app
+  (function () {
+    var t = document.getElementById("clock"), d = document.getElementById("date");
+    function tick() {
+      var n = new Date();
+      t.textContent = String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0");
+      d.textContent = n.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "").toUpperCase();
+    }
+    tick(); setInterval(tick, 10000);
+  })();
+  // accensione dell'Halo, una volta al caricamento
+  document.getElementById("hero").classList.add("ignite");
+  // pulsanti "Copy" dei comandi
+  document.querySelectorAll(".copy").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var text = b.parentNode.querySelector("code").innerText;
+      navigator.clipboard.writeText(text).then(function () {
+        b.textContent = "Copied"; b.classList.add("done");
+        setTimeout(function () { b.textContent = "Copy"; b.classList.remove("done"); }, 1600);
+      });
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" translate="no"><head><meta charset="utf-8"><title>Phone camera</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#000">
+<!-- Il telefono come webcam del PC (12/12/2026): manda la telecamera a EchoPad come immagini JPEG, e il PC le mette nella webcam
+     "EchoPad Camera". Serve https: i browser non danno la telecamera a una pagina http. -->
+<style>
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #000; color: #e8f7ff; font: 16px/1.4 system-ui, -apple-system, sans-serif; overflow: hidden; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; } video.front { transform: scaleX(-1); }
+  #top { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; text-align: center; pointer-events: none; }
+  #top span { display: inline-block; background: rgba(7,11,16,.78); border-radius: 12px; padding: 8px 14px; white-space: pre-line; }
+  #bar { position: fixed; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom)); display: flex; gap: 12px; justify-content: center; padding: 0 16px; }
+  button { min-height: 54px; padding: 0 24px; border-radius: 27px; border: 1px solid rgba(255,255,255,.35); background: rgba(7,11,16,.78); color: inherit; font: inherit; font-weight: 600; }
+  #go { background: #4fd1ff; color: #070b10; border-color: #4fd1ff; } #go.on { background: #ff6b6b; border-color: #ff6b6b; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #top span:empty { display: none; }
+  #idle { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+          padding: 24px 32px 120px; text-align: center; }
+  #idle svg { width: 72px; height: 72px; stroke: #4fd1ff; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #idle h1 { margin: 0; font-size: 21px; font-weight: 600; }
+  #idle p { margin: 0; max-width: 21em; color: #9fb3c2; }
+  body.live #idle { display: none; }
+</style></head><body>
+<video id="v" playsinline muted autoplay></video>
+<div id="idle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="13.5" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg>
+  <h1>This phone becomes the webcam of your PC</h1>
+  <p>Press Start and allow the camera. On the PC, choose "EchoPad Camera" in the app that uses the webcam.</p></div>
+<div id="top"><span id="t" role="status"></span></div>
+<div id="bar"><button id="back">Back</button><button id="turn" hidden aria-label="Switch camera">Switch</button><button id="go">Start</button></div>
+<script>
+(function () {
+  "use strict";
+  var $ = function (i) { return document.getElementById(i); };
+  var TOKEN = new URLSearchParams(location.search).get("k") || "", v = $("v"), cv = document.createElement("canvas"), g = cv.getContext("2d", { alpha: false });
+  var on = false, face = "user", stream = null, flying = 0, sent = 0, mark = 0, fps = 0, fails = 0, info = null, lock = null, run = 0;
+  var LONG = 1280, GAP = 1000 / 30, next = 0;
+  function say(t) { if ($("t").textContent !== t) $("t").textContent = t; }
+  function stopStream() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; v.srcObject = null; }
+  async function open() {
+    stopStream();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: face, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
+    v.srcObject = stream; v.className = face === "user" ? "front" : "";
+    await v.play();
+    stream.getVideoTracks()[0].onended = function () { if (on) stop("The phone stopped the camera. Press Start again."); };
+  }
+  async function start() {
+    if (!window.isSecureContext || !navigator.mediaDevices) { say("This browser gives no camera here: open the https address shown in Control, Camera."); return; }
+    $("go").disabled = true;
+    try {
+      await open();
+      on = true; run++; fails = 0; info = null; document.body.className = "live"; $("go").textContent = "Stop"; $("go").className = "on"; $("turn").hidden = false;
+      say("Connecting to the PC…");
+      try { lock = await navigator.wakeLock.request("screen"); } catch (e) {}
+      loop(run);
+    } catch (e) {
+      stopStream();
+      say(e.name === "NotAllowedError" ? "The browser didn't get the permission for the camera. Allow it in its settings, then press Start." : "The camera didn't open: " + (e.message || e.name));
+    }
+    $("go").disabled = false;
+  }
+  function stop(why) {
+    on = false; stopStream(); document.body.className = "";
+    if (lock) { try { lock.release(); } catch (e) {} lock = null; }
+    $("go").textContent = "Start"; $("go").className = ""; $("turn").hidden = true;
+    say(why || "Stopped.");
+    fetch("/api/camera/stop", { method: "POST", headers: { "X-Token": TOKEN }, keepalive: true }).catch(function () {});
+  }
+  // al massimo tre immagini in viaggio: se la rete rallenta se ne mandano meno, senza accumulare ritardo
+  function loop(me) {
+    if (!on || me !== run) return;
+    requestAnimationFrame(function () { loop(me); });
+    var t = performance.now();
+    if (t < next - 4 || flying >= 3 || !v.videoWidth) return;
+    next = Math.max(t, next + GAP);
+    var k = Math.min(1, LONG / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * k / 2) * 2, h = Math.round(v.videoHeight * k / 2) * 2;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    g.drawImage(v, 0, 0, w, h);
+    flying++;
+    cv.toBlob(function (b) {
+      fetch("/api/camera/frame", { method: "POST", headers: { "X-Token": TOKEN }, body: b }).then(function (r) { return r.json(); }).then(function (j) {
+        flying--; fails = 0; sent++; info = j; status();
+      }).catch(function () { flying--; if (on && ++fails > 5) say("The PC isn't answering. Trying again…"); });
+    }, "image/jpeg", .75);
+  }
+  function status() {
+    var t = performance.now();
+    if (t - mark < 1000) return;
+    fps = mark ? Math.round(sent * 1000 / (t - mark)) : 0; sent = 0; mark = t;
+    if (!on || !info) return;
+    say(info.why ? "The PC receives the picture, but its virtual webcam isn't ready: see Control, Camera." : !info.webcam ? "The webcam of the PC is off or shows another camera: see Control, Camera."
+      : "Live · " + fps + " fps\n" + (info.users.length ? "Used by " + info.users.join(", ") : "On the PC choose \"EchoPad Camera\""));
+  }
+  $("go").addEventListener("click", function () { if (on) stop(); else start(); });
+  $("turn").addEventListener("click", function () { face = face === "user" ? "environment" : "user"; open().catch(function () { face = "user"; open().catch(function () { stop("The camera didn't open."); }); }); });
+  $("back").addEventListener("click", function () { if (on) stop(); if (history.length > 1) history.back(); else location.href = "/control?k=" + encodeURIComponent(TOKEN); });
+  document.addEventListener("visibilitychange", async function () {
+    if (!document.hidden && on) { try { lock = await navigator.wakeLock.request("screen"); } catch (e) {} v.play().catch(function () {}); }
+  });
+  addEventListener("pagehide", function () { if (on) stop(); });
+})();
+</script></body></html>

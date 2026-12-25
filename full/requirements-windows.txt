@@ -1,0 +1,5 @@
+# Echo on Windows: on top of requirements.txt (Linux uses parec/paplay from PipeWire instead)
+sounddevice>=0.4.6           # microphone and speakers (PortAudio, included)
+soundfile>=0.12              # reads WAV/OGG sounds
+imageio-ffmpeg               # ffmpeg, to cut 30-second clips
+tzdata                       # time zones ("time in Tokyo"): Windows has no IANA database

@@ -1,0 +1,13 @@
+# EchoPad on Windows: optional libraries from PyPI (installed by windows\install.ps1 and by updates).
+# EchoPad works without them, with fewer features.
+qrcode                                       # QR code to connect a tablet
+websockets                                   # OBS control
+imageio-ffmpeg                               # ffmpeg: recording previews and length, 30-second clips
+winrt-runtime>=3.2,<5                        # Windows' own APIs (pywinrt), for:
+winrt-Windows.Foundation>=3.2
+winrt-Windows.Foundation.Collections>=3.2
+winrt-Windows.ApplicationModel>=3.2
+winrt-Windows.Media.Control>=3.2             #   music players (title, cover, play/pause, seek...)
+winrt-Windows.Storage.Streams>=3.2           #   album covers
+winrt-Windows.UI.Notifications>=3.2          #   app notifications
+winrt-Windows.UI.Notifications.Management>=3.2

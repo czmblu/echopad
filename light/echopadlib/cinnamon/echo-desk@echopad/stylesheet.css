@@ -1,0 +1,12 @@
+.echodesk-move {
+    background-color: rgba(24, 150, 200, 0.88);
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 0;
+}
+.echodesk-move:hover {
+    background-color: rgba(40, 180, 235, 1);
+}
+.echodesk-move.busy {
+    background-color: rgba(120, 120, 120, 0.9);
+}

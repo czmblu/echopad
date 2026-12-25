@@ -1,0 +1,37 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time! Please don't paste your panel address or its code (`?k=…`).
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options: [Light (EchoPad only), Full (EchoPad + Echo)]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: e.g. Linux Mint 22 Cinnamon, X11, NVIDIA RTX 3060
+  - type: input
+    id: device
+    attributes:
+      label: Device showing the panel
+      placeholder: e.g. Android tablet with Fully Kiosk, Echo Show 5 with LineageOS, iPhone Safari
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: For Echo, `journalctl --user -u echo-voice -n 100`. For EchoPad, run `python3 ~/.local/share/echopad/echopad.py` in a terminal and copy the error.
+      render: text

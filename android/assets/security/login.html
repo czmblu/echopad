@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Security</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1016">
+<link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Security">
+<style>
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#0b1016;color:#e8eef5;font:17px/1.45 -apple-system,system-ui,sans-serif}
+form{width:min(320px,86vw)}h1{font-size:24px;margin:0 0 6px}p{margin:0 0 20px;color:#93a1b0}
+input,button{box-sizing:border-box;width:100%;height:50px;border-radius:12px;font:inherit;border:1px solid #2a3644}
+input{background:#141c25;color:inherit;padding:0 14px;font-size:20px;letter-spacing:.06em}input:focus-visible{outline:2px solid #7b8cff}
+button{margin-top:12px;background:#7b8cff;color:#080c1c;font-weight:600;border:0}#e{color:#ff8a80}
+</style></head><body>
+<form id="f" method="post" action="/login"><h1>EchoPad Security</h1>
+<p id="t">Type the code shown in EchoPad's Security tab.</p>
+<input name="code" aria-label="Code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="xxxxx-xxxxx" required autofocus>
+<button id="b">Open</button><p id="e" role="alert" hidden style="margin-top:14px">Wrong code, try again.</p></form>
+<script>if((navigator.language||'').startsWith('it')){document.documentElement.lang='it';t.textContent='Scrivi il codice che vedi nella scheda Security di EchoPad.';b.textContent='Entra';e.textContent='Codice sbagliato, riprova.'}
+if(location.search.includes('error'))e.hidden=false
+// from the QR code in the Security tab: the code is after the #, so it never travels in the address
+const m=location.hash.match(/[#&]c=([a-z0-9-]+)/i);if(m){history.replaceState(null,'','/');f.code.value=m[1];f.submit()}</script>
+</body></html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EchoPad">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-192.png">
+<meta name="theme-color" content="#070b10">
+<title>EchoPad</title>
+<!-- EchoPad su telefoni e tablet (12/12/2026). Il pannello e' disegnato per uno schermo largo, come quello dell'Echo:
+     qui sta in una cornice che resta sempre orizzontale. Col telefono dritto la cornice si gira di 90 gradi, quindi
+     ruotando il telefono il pannello non si ridisegna da capo; sta fuori dalla tacca e dalla barra in basso. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #070b10; overflow: hidden; overscroll-behavior: none; touch-action: none;
+      -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  /* lo spazio davvero libero: si misura questo elemento, perche' su iPhone innerWidth/innerHeight dopo una
+     rotazione restano per un po' quelli di prima */
+  /* non 100vh: aperta dall'icona sulla Home, iPhone dice un'altezza piu' grande di quella che mostra e taglia il fondo */
+  #all { position: fixed; top: 0; right: 0; bottom: 0; left: 0; }
+  #free { position: absolute; top: env(safe-area-inset-top); right: env(safe-area-inset-right);
+      bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); }
+  #gone { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 5; display: none; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 28px; background: #070b10; color: #cfd9ff; font: 17px/1.5 system-ui, -apple-system, sans-serif; }
+  #gone.on { display: flex; }
+  #gone b { font-size: 24px; line-height: 1.25; color: #fff; max-width: 340px; } #gone p { margin: 10px 0 26px; max-width: 340px; opacity: .8; }
+  #gone button { width: 100%; max-width: 320px; min-height: 54px; margin-top: 12px; border: 0; border-radius: 27px; font: 600 18px system-ui, sans-serif;
+      color: #cfd9ff; background: rgba(110, 140, 255, .16); } #gone #gctl { background: #6e8cff; color: #0b0f14; }
+  iframe { position: absolute; border: 0; left: 50%; top: 50%; background: #070b10; transform-origin: 50% 50%; }
+</style>
+</head>
+<body>
+<div id="all"><div id="free"></div></div>
+<div id="gone"><b>EchoPad isn't answering</b><p>It works only on your home Wi-Fi, with the PC on. On mobile data use Control.</p>
+  <button id="gctl" hidden>Open Control</button><button id="gagain">Try again</button></div>
+<script>
+(function () {
+  var free = document.getElementById("free"), all = document.getElementById("all"), frame = null, last = "";
+  var q = new URLSearchParams(location.search), key = q.get("k") || "";
+  var virtual = location.pathname === "/virtual";               // EchoPad simulato: nessun PC da raggiungere
+  window.ECHOPAD_PHONE = true;             // il pannello dentro lo legge: per aggiornarsi ricarica tutta la pagina
+  var l = document.createElement("link");
+  l.rel = "manifest"; l.href = "/manifest.webmanifest?k=" + encodeURIComponent(key);
+  if (!virtual) document.head.appendChild(l);
+
+  function fit() {
+    var f = free.getBoundingClientRect(), up = f.height > f.width;
+    var w = up ? f.height : f.width, h = up ? f.width : f.height;
+    if (w < 50 || h < 50) return;                                 // appena aperta, iPhone a volte dice ancora 0
+    if (w / h > 2.3) w = h * 2.3;                                 // mai piu' stretto o piu' largo di come e' disegnato
+    if (w / h < 1.7) h = w / 1.7;                                 // (su un iPad i nomi delle schede si sovrapponevano)
+    w = Math.floor(w); h = Math.floor(h);
+    var now = [w, h, up, Math.round(f.left + f.width / 2), Math.round(f.top + f.height / 2)].join();
+    if (now === last) return;
+    last = now;
+    if (!frame) {
+      frame = document.createElement("iframe");
+      frame.title = "EchoPad";
+      frame.allow = "autoplay; fullscreen";
+      frame.src = (virtual ? "/virtual.html" : "/") + "?k=" + encodeURIComponent(key) + "&inside=1" + (q.get("remote") ? "&remote=1" : "");
+      all.appendChild(frame);
+    }
+    var s = frame.style;
+    s.width = w + "px"; s.height = h + "px";
+    s.left = f.left + f.width / 2 + "px"; s.top = f.top + f.height / 2 + "px";
+    s.transform = "translate(-50%, -50%)" + (up ? " rotate(90deg)" : "");
+  }
+  // iPhone finisce la rotazione e mostra/nasconde le sue barre con calma: si rimisura finche' e' ferma
+  function soon() { window.scrollTo(0, 0); fit(); [60, 200, 450, 900].forEach(function (t) { setTimeout(fit, t); }); }
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(free);
+  ["resize", "orientationchange", "pageshow", "focus"].forEach(function (e) { window.addEventListener(e, soon); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) soon(); });
+  // niente zoom con due dita: su iPhone "user-scalable=no" non basta
+  ["gesturestart", "gesturechange"].forEach(function (e) { document.addEventListener(e, function (x) { x.preventDefault(); }, { passive: false }); });
+  document.addEventListener("touchmove", function (x) { x.preventDefault(); }, { passive: false });
+  soon();
+
+  // Wi-Fi perso col pannello aperto (15/12/2026): invece di una pagina ferma, un avviso con Control. Due prove prima di dirlo.
+  var gone = document.getElementById("gone"), control = null, bad = 0, asking = false;
+  function ask() {
+    if (virtual || asking || document.hidden) return;
+    asking = true;
+    var c = new AbortController(), timer = setTimeout(function () { c.abort(); }, 9000);
+    fetch("/api/home", { headers: { "X-Token": key }, cache: "no-store", signal: c.signal }).then(function (r) { return r.json(); }).then(function (j) {
+      bad = 0; gone.classList.remove("on");
+      if (j.control) control = j.control;
+      if (j.home === false) location.reload();
+    }).catch(function () {
+      if (++bad >= 2) { document.getElementById("gctl").hidden = !control; gone.classList.add("on"); }
+      else setTimeout(ask, 1500);
+    }).then(function () { clearTimeout(timer); asking = false; });
+  }
+  document.getElementById("gagain").onclick = ask;
+  document.getElementById("gctl").onclick = function () { location.href = control; };
+  ["pageshow", "online", "offline"].forEach(function (e) { window.addEventListener(e, ask); });
+  document.addEventListener("visibilitychange", ask);
+  setInterval(ask, 15000);
+  ask();
+})();
+</script>
+</body>
+</html>

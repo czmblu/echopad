@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+*.bak*
+*.tmp
+# personal data: never commit
+config.json
+token
+obs.conf
+*.ab
+*.zip
+
+# Android build output and signing keys
+android/build/
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.pass
+
+# release files (tools/make_release.sh)
+dist/
+
+# iPhone apps
+ios/build/
+*.ipa

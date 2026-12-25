@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EchoPad</title>
+<style>
+  :root { --bg: #0f1115; --panel: #1a1d24; --line: #2c323d; --text: #e8eaed; --muted: #8b919c; --accent: #4fd1ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { min-height: 100%; display: flex; align-items: center; justify-content: center; gap: 6vw; padding: 24px 6vw; }
+  .ring { width: min(34vh, 30vw); height: min(34vh, 30vw); border-radius: 50%; flex: none;   /* height, not aspect-ratio: older WebViews (before 88) don't know it */
+    border: 3px solid var(--accent); box-shadow: 0 0 40px rgba(79, 209, 255, .35), inset 0 0 30px rgba(79, 209, 255, .15); }
+  .box { max-width: 520px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: .02em; }
+  p { color: var(--muted); line-height: 1.45; margin: 8px 0; }
+  ol { color: var(--muted); padding-left: 20px; line-height: 1.55; margin: 10px 0 16px; }
+  b { color: var(--text); font-weight: 600; }
+  .row { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; font: inherit; font-size: 15px; color: var(--text); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; outline: none; }
+  input:focus { border-color: var(--accent); }
+  button { font: inherit; font-weight: 600; color: var(--bg); background: var(--accent); border: 0; border-radius: 10px;
+    padding: 12px 18px; }
+  #err { color: #ff8a8a; min-height: 1.4em; font-size: 14px; }
+  @media (orientation: portrait) { main { flex-direction: column; text-align: left; } .ring { width: 40vw; height: 40vw; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="ring"></div>
+  <div class="box">
+    <h1>Connect to your PC</h1>
+    <ol>
+      <li>On the PC, open EchoPad's QR code: <b>Settings → Connect</b> on a panel, or <b>http://127.0.0.1:8765/pair</b>.</li>
+      <li>Scan it with this phone's <b>camera</b> and choose to open it with <b>EchoPad</b>.</li>
+    </ol>
+    <p>Or type the address shown under the code:</p>
+    <div class="row">
+      <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="http://192.168.x.x:8765/?k=…">
+      <button id="go">Connect</button>
+    </div>
+    <div id="err"></div>
+    <p>The phone and the PC must be on the same Wi-Fi.</p>
+  </div>
+</main>
+<script>
+  function go() {
+    var v = document.getElementById("url").value.trim();
+    if (v && !/^https?:\/\//i.test(v)) v = "http://" + v;
+    var ok = window.EchoPadApp && window.EchoPadApp.connect(v);
+    document.getElementById("err").textContent = ok ? "" :
+      "That doesn't look like an EchoPad address: it should end with ?k= and a code.";
+  }
+  // esempio con un IP a caso, cosi' non sembra quello di nessuno
+  function rnd() { return 2 + Math.floor(Math.random() * 250); }
+  document.getElementById("url").placeholder = "http://192.168." + rnd() + "." + rnd() + ":8765/?k=…";
+  // il PC ha rifiutato il codice (403): si torna qui con l'indirizzo vecchio da correggere
+  if (location.hash === "#denied") {
+    var last = window.EchoPadApp && window.EchoPadApp.last ? window.EchoPadApp.last() : "";
+    if (last) document.getElementById("url").value = last;
+    document.getElementById("err").textContent =
+      "The PC refused this code. Scan the QR code again, or fix the code after ?k=.";
+  }
+  document.getElementById("go").addEventListener("click", go);
+  document.getElementById("url").addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+</script>
+</body>
+</html>

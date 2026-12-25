@@ -1,0 +1,7 @@
+{
+  "uuid": "echo-desk@echopad",
+  "name": "EchoPad: move to Echo",
+  "description": "A button next to minimize that moves the app to the Echo desktop of EchoPad (it closes here and reopens there). Installed by EchoPad.",
+  "url": "https://github.com/czmblu/echopad",
+  "cinnamon-version": ["5.0", "5.2", "5.4", "5.6", "5.8", "6.0", "6.2", "6.4", "6.6", "6.8"]
+}

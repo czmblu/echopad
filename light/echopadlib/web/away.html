@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EchoPad"><meta name="theme-color" content="#070b10">
+<link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="/icon-192.png"><title>EchoPad</title>
+<!-- EchoPad aperto dall'indirizzo di Tailscale (15/12/2026): il pannello si usa solo dalla rete di casa. Il PC guarda da che
+     strada arriva il dispositivo; se e' in casa si apre il pannello, altrimenti resta questo avviso con Control. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #070b10; color: #cfd9ff; font-family: system-ui, -apple-system, sans-serif; }
+  main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+      padding: calc(24px + env(safe-area-inset-top)) 28px calc(24px + env(safe-area-inset-bottom)); }
+  svg { width: 72px; height: 72px; fill: none; stroke: #6e8cff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  h1 { font-size: 24px; line-height: 1.25; margin: 22px 0 10px; color: #fff; max-width: 340px; }
+  p { font-size: 17px; line-height: 1.5; margin: 0; max-width: 340px; opacity: .8; }
+  button { width: 100%; max-width: 320px; min-height: 54px; margin-top: 14px; border: 0; border-radius: 27px; font: 600 18px system-ui, sans-serif; color: #cfd9ff; background: rgba(110, 140, 255, .16); }
+  button:active { opacity: .7; }
+  #ctl { margin-top: 30px; background: #6e8cff; color: #0b0f14; }
+  body.wait button, body.framed #ctl { display: none; }
+  @media (max-height: 430px) { svg { width: 44px; height: 44px; } h1 { margin-top: 10px; max-width: 560px; } p { max-width: 560px; } #ctl { margin-top: 16px; } button { margin-top: 8px; min-height: 46px; } }
+</style></head><body class="wait"><main>
+<svg viewBox="0 0 24 24"><path d="M3.5 11.5L12 4l8.5 7.5M6 9.8V20h12V9.8"/><path d="M9 14.2a4.4 4.4 0 0 1 6 0M12 17h.01"/></svg>
+<h1 id="t">Looking for your home Wi-Fi…</h1><p id="d"></p>
+<button id="ctl">Open Control</button><button id="again">Try again</button>
+</main><script>
+(function () {
+  var key = new URLSearchParams(location.search).get("k") || "", busy = false, t = document.getElementById("t"), d = document.getElementById("d");
+  function text(a, b, wait) { t.textContent = a; d.textContent = b; document.body.classList.toggle("wait", !!wait); }
+  var framed = window.top !== window;                       // dentro Control, che si chiude con la sua ✕
+  document.body.classList.toggle("framed", framed);
+  function check(quiet) {
+    if (busy) return;
+    busy = true;
+    if (!quiet) text("Looking for your home Wi-Fi…", "", true);
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 12000);
+    fetch("/api/home", { headers: { "X-Token": key }, cache: "no-store", signal: ctl.signal }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.home) { location.reload(); return; }
+      text("EchoPad works only on your home Wi-Fi", "This device is on mobile data or on another network. " +
+           (framed ? "The rest of Control works from anywhere." : "Control works from here too.") +
+           " To use it on mobile data too: at home, Settings → Connect → Away from home.");
+    }).catch(function () {
+      text("The PC isn't answering", "Check that the PC is on and that Tailscale is on here.");
+    }).then(function () { clearTimeout(timer); busy = false; });
+  }
+  document.getElementById("ctl").onclick = function () { location.href = "/control?k=" + encodeURIComponent(key); };
+  document.getElementById("again").onclick = function () { check(false); };
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) check(true); });      // tornato a casa: si apre da solo
+  setInterval(function () { if (!document.hidden) check(true); }, 20000);
+  check(false);
+})();
+</script></body></html>

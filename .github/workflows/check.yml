@@ -1,0 +1,63 @@
+name: Check
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Python files compile
+        run: python -m compileall -q light full
+      - name: Shell scripts parse
+        run: for f in light/*.sh full/*.sh control/*.sh tools/*.sh; do bash -n "$f"; done
+      - name: EchoPad starts and serves the panel
+        run: |
+          export ECHOPAD_HOME="$RUNNER_TEMP/echopad" ECHOPAD_PORT=8799 ECHOPAD_NO_OPEN=1
+          mkdir -p "$ECHOPAD_HOME"
+          python light/echopad.py > "$RUNNER_TEMP/echopad.log" 2>&1 &
+          for i in $(seq 1 20); do curl -fs "http://127.0.0.1:8799/pair" > /dev/null && break; sleep 1; done
+          code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8799/?k=$(cat "$ECHOPAD_HOME/token")")
+          cat "$RUNNER_TEMP/echopad.log"
+          test "$code" = 200
+      - name: The panel page has no JavaScript errors (headless Chrome walks every screen)
+        run: python tools/check_page.py light/echopad.py
+      - name: The virtual EchoPad (EchoPad Control only) has no JavaScript errors either
+        run: python tools/check_page.py --demo light/echopad.py
+      - name: Android app builds
+        run: |
+          export ANDROID_SDK="$ANDROID_HOME" ECHOPAD_KEYSTORE="$RUNNER_TEMP/ci.jks"
+          bash android/build.sh
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Python files compile
+        run: python -m compileall -q light
+      - name: Optional Windows libraries install and load (music players, notifications)
+        run: |
+          python -m pip install --quiet -r light/requirements-windows.txt
+          python -c "import sys; sys.path.insert(0, 'light'); from echopadlib import winmedia; assert winmedia.AVAILABLE; print('winrt ok')"
+      - name: EchoPad starts on Windows and serves the panel and EchoPad Control
+        shell: pwsh
+        run: |
+          $env:ECHOPAD_HOME = "$env:RUNNER_TEMP\echopad"; $env:ECHOPAD_PORT = "8799"; $env:ECHOPAD_NO_OPEN = "1"
+          New-Item -ItemType Directory -Force $env:ECHOPAD_HOME | Out-Null
+          $p = Start-Process python -ArgumentList "light\echopad.py" -PassThru -RedirectStandardError "$env:RUNNER_TEMP\err.log"
+          for ($i = 0; $i -lt 30; $i++) { if (Test-Path "$env:ECHOPAD_HOME\token") { break }; Start-Sleep 1 }
+          Start-Sleep 2
+          $t = Get-Content "$env:ECHOPAD_HOME\token"
+          $a = Invoke-WebRequest "http://127.0.0.1:8799/?k=$t" -UseBasicParsing
+          $b = Invoke-WebRequest "http://127.0.0.1:8799/control?k=$t" -UseBasicParsing
+          $c = Invoke-RestMethod "http://127.0.0.1:8799/api/status" -Headers @{ "X-Token" = $t }
+          Get-Content "$env:RUNNER_TEMP\err.log"
+          if ($a.StatusCode -ne 200 -or $b.StatusCode -ne 200 -or -not $c.version) { exit 1 }
+          Stop-Process $p

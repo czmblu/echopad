@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EchoPad</title>
+<style>
+  :root { --bg: #0f1115; --panel: #1a1d24; --line: #2c323d; --text: #e8eaed; --muted: #8b919c; --accent: #4fd1ff; }
+  * { box-sizing: border-box; }       /* the padding stays inside the screen: on the Echo the last line was cut */
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center; }
+  .ring { width: 26vh; height: 26vh; border-radius: 50%; border: 3px solid var(--line); }
+  h1 { font-size: 24px; margin: 6px 0 0; }
+  p { color: var(--muted); margin: 0; max-width: 460px; line-height: 1.45; }
+  .row { display: flex; gap: 10px; margin-top: 6px; }
+  button { font: inherit; font-weight: 600; border-radius: 10px; padding: 12px 20px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--text); }
+  button.main { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  small { color: var(--muted); min-height: 1.2em; }
+  @media (max-height: 520px) { .ring { width: 18vh; height: 18vh; } main { gap: 10px; padding: 16px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="ring"></div>
+  <h1>The PC isn't answering</h1>
+  <p>Check that the PC is on, that EchoPad is running, and that this device is on the same Wi-Fi. Away from home, turn on Tailscale.</p>
+  <div class="row">
+    <button class="main" id="retry">Retry</button>
+    <button id="alarm" hidden>Start the alarm</button>
+    <button id="forget">Connect to another PC</button>
+  </div>
+  <small id="auto"></small>
+</main>
+<script>
+  var app = window.EchoPadApp, left = 15;
+  document.getElementById("retry").addEventListener("click", function () { app && app.retry(); });
+  document.getElementById("forget").addEventListener("click", function () { app && app.forget(); });
+  // Security works without the PC: the alarm can be started from here too
+  var alarm = document.getElementById("alarm"), st = "";
+  try { st = app && app.security ? app.security() : ""; } catch (e) {}
+  if (st && JSON.parse(st).password) alarm.hidden = false;
+  alarm.addEventListener("click", function () {
+    var r = app.securityStart();
+    if (r !== "ok") { left = 15; document.getElementById("auto").textContent = r; }
+  });
+  // riprova da solo ogni 15 secondi (il PC magari si sta accendendo)
+  function tick() {
+    left -= 1;
+    var auto = document.getElementById("auto");
+    auto.textContent = (location.hash === "#search" ? "Looking for your PC on the network… " : "") + "Retrying in " + left + " s";
+    if (left <= 0) { left = 15; app && app.retry(); }
+  }
+  left += 1; tick();                        // the line shows up right away, not after a second
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
