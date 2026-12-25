@@ -17,7 +17,7 @@ xcrun simctl install "$id" ios/build/simulator/EchoPad-Security.app
 
 ECHOPAD_HOME="$T/pad" ECHOPAD_PORT=8799 ECHOPAD_NO_OPEN=1 ECHOPAD_DEMO=1 python3 light/echopad.py > "$OUT/echopad.log" 2>&1 &
 mkdir -p "$T/clips" "$T/classes"
-javac -d "$T/classes" android/src/io/github/czmblu/echopad/{Lock,Web}.java android/tests/*.java
+javac -d "$T/classes" android/src/io/github/czmblu/echopad/{Lock,Web,Hub,Ws,Tls}.java android/tests/*.java
 (cd android && exec java -Djava.awt.headless=true -cp "$T/classes" io.github.czmblu.echopad.PhonePage "$T/clips" 900) > "$OUT/security.log" 2>&1 &
 sleep 8
 key="$(cat "$T/pad/token" 2>/dev/null || true)"
