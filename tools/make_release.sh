@@ -21,7 +21,7 @@ TAR="tar -C dist/tmp --owner=0 --group=0 --numeric-owner"      # no user name of
 # everything
 FULL="dist/tmp/echopad-$VER"
 mkdir -p "$FULL"
-git ls-files README.md LICENSE THIRD_PARTY.md CHANGELOG.md docs/img light full control windows | while read -r f; do
+git ls-files README.md LICENSE THIRD_PARTY.md CHANGELOG.md "docs/*.md" docs/img android/README.md ios/README.md light full control windows | while read -r f; do
     mkdir -p "$FULL/$(dirname "$f")" && cp -p "$f" "$FULL/$f"
 done
 cp "$APK" "$FULL/light/"

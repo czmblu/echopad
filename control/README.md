@@ -1,20 +1,24 @@
 # EchoPad Control only
 
-A small window for your Linux PC, without installing EchoPad.
+Try EchoPad on your Linux PC without installing it.
 
-- **With EchoPad on this PC** it is the usual EchoPad Control: what is running, whether Echo answers, a short log, connect a device, and the panel as a remote.
-- **Without EchoPad** it says **"EchoPad not connected"** and offers **Try the virtual EchoPad**: the real panel, on this PC only, where nothing you press has any effect. Music, notifications and temperatures are made up, there is no Echo voice assistant, and the virtual EchoPad sends nothing to the internet. Closing the window stops it.
+![The hub](https://raw.githubusercontent.com/czmblu/echopad/main/docs/img/hub.jpg)
 
-**Updates:** this package updates itself from EchoPad's GitHub releases (checked against their SHA-256 sums) and restarts. It asks GitHub once at start and every 12 hours; untick **Update automatically** in the window to stop it.
+- **Without EchoPad** on the PC, press **Try the virtual EchoPad**: the real panel, with made-up music, notifications and temperatures. Nothing you press has any effect, it sends nothing to the internet, and closing the window stops it. The Echo voice assistant isn't included.
+- **With EchoPad** it is the usual [EchoPad Control](https://github.com/czmblu/echopad/blob/main/docs/control.md).
 
 ## Install
 
+Download `echopad-control-X.Y.Z.tar.gz` from the [releases](https://github.com/czmblu/echopad/releases), then:
+
 ```bash
-tar xzf echopad-control-0.1.0.tar.gz
-cd echopad-control-0.1.0
+tar xzf echopad-control-*.tar.gz
+cd echopad-control-*/
 ./install.sh
 ```
 
-Needs Python 3. EchoPad Control is a page served by EchoPad (or by the virtual EchoPad) and shown in a window of its own with WebKit (`python3-gi` and `gir1.2-webkit2-4.1`, preinstalled on Mint and Ubuntu); without them it opens in your browser.
+It needs Python 3. The window uses WebKit (`python3-gi` and `gir1.2-webkit2-4.1`, preinstalled on Mint and Ubuntu); without it, it opens in your browser.
 
-Liked it? Install EchoPad (the `light` or `full` package) and open EchoPad Control again. Remove this package with `./uninstall.sh`.
+**Updates:** it asks GitHub at start and every 12 hours, checks the download against its SHA-256 sums and restarts. Untick **Update automatically** in the window to stop it.
+
+Liked it? [Install EchoPad](https://github.com/czmblu/echopad#install) and open EchoPad Control again. `./uninstall.sh` removes this package.

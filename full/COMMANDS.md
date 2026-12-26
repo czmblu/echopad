@@ -1,5 +1,7 @@
 # Echo: what you can say
 
+[← Back to Echo](README.md)
+
 Start with **"Hey Echo"**, wait for the chime, then speak. Echo understands keywords, not exact sentences, so "set a timer for five minutes", "timer five minutes" and "five minute timer" all work. Echo answers in English. With the `large-v3-turbo` model on an NVIDIA GPU (`whisper_gpu` in the [README](README.md)) the most common commands can also be said in Italian.
 
 ## Time, timers and calendar

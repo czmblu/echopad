@@ -30,16 +30,8 @@ EchoPad and Echo's own code is under the MIT licence (see [LICENSE](LICENSE)). T
 | [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) (installed by pip, not bundled) | recording previews and length, 30-second clips | BSD-2-Clause; the FFmpeg program inside it is GPL |
 | [pywinrt](https://github.com/pywinrt/pywinrt), [qrcode](https://github.com/lincolnloop/python-qrcode), [websockets](https://github.com/python-websockets/websockets) | players and notifications, QR code, OBS control | MIT / BSD |
 
-## Online services (both packages)
+## Online services
 
-| Service | Used for | What is sent |
-|---|---|---|
-| [Open-Meteo](https://open-meteo.com) | weather | coordinates of your city |
-| [LRCLIB](https://lrclib.net) | song lyrics | title, artist, album and duration of the song |
-| ipapi.co / ipwho.is | "Use my location" in Settings → Weather (only when you press it, or with no city set) | your public IP address |
-| YouTube | the length of a video, only when the browser doesn't report it | the ID of the video you are already playing |
-| `1.1.1.1` | the ping in the Info tab, and "Is the internet working?" for Echo | one ping packet |
-
-The full list, with Security alerts (ntfy), updates (GitHub), Tailscale and the downloads of the installers, is in the [README](README.md#privacy). **Settings → Privacy → Offline mode** turns off everything EchoPad and Echo ask the internet by themselves.
+Open-Meteo, LRCLIB, ipapi.co, ipwho.is, YouTube, ntfy, Cloudflare, Tailscale, GitHub, PyPI, Hugging Face, python.org and Microsoft: when each one is used and what it receives is in [Privacy](docs/privacy.md). **Settings → Privacy → Offline mode** turns off everything EchoPad and Echo ask the internet by themselves.
 
 EchoPad and Echo are not affiliated with Amazon, NVIDIA, OpenAI, Google, Spotify, Valve, Narwal or OBS Project. All names are trademarks of their owners.
