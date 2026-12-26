@@ -17,11 +17,11 @@ Everything in Light, plus **Echo**: an offline assistant with a dry sense of hum
 
 ## Install
 
-**Windows:** double-click `install-full.cmd` ([guide](../docs/windows.md#echo)). **Linux:**
+**Windows:** double-click `install-full.cmd` ([guide](../docs/windows.md#echo)). **Linux**, after the packages and the `git clone` of the [main README](../README.md#linux):
 
 ```bash
-sudo apt install python3-venv pulseaudio-utils    # plus the packages in the main README
-cd full
+sudo apt install python3-venv pulseaudio-utils
+cd echopad/full
 ./install.sh
 ```
 
