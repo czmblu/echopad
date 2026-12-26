@@ -50,7 +50,7 @@ A camera that watches the room, all inside the device, so it works with the PC o
 
 **Just lock it.** Hold the centre, or **Settings → Lock → Lock now**: same password, no alarm, camera off.
 
-**Unlock** with the password, or from your phone. It turns the alarm off too. After 5 wrong tries you wait, longer each time, and after a restart the lock comes back by itself.
+**Unlock** with the password, which turns the alarm off too, or from your phone, where **Stop the alarm** is a separate button. After 5 wrong tries you wait, longer each time, and after a restart the lock comes back by itself.
 
 ### From your phone
 

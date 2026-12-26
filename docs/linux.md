@@ -33,7 +33,7 @@ On X11 all of these work.
 
 ## Updates
 
-EchoPad checks GitHub once a day, installs new versions by itself (Control and Echo too) and restarts in a few seconds. Every download is checked against the release's SHA-256 sums. Choose **Automatic**, **Ask first** or **Off** in **Settings → Updates**. Only copies installed with `install.sh` update: a copy you run from a folder of your own is left alone.
+EchoPad checks GitHub once a day, installs new versions by itself (Control and Echo too) and restarts in a few seconds. Every download is checked against the release's SHA-256 sums. Choose **Automatic**, **Ask first** or **Off** in **Settings → Updates**. Only copies installed with the installer (`install.sh`, or `install.cmd` on Windows) update: a copy you run from a folder of your own is left alone.
 
 ## Remove it
 

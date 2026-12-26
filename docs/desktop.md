@@ -7,7 +7,7 @@ Two ways, both for Linux with X11:
 | | Echo desktop | Second monitor |
 |---|---|---|
 | What it is | a small desktop that lives on the panel | the panel becomes a real monitor of the PC |
-| Needs | `sudo apt install python3-xlib xvfb ffmpeg` | an NVIDIA card and a [one-time setup](#second-monitor) |
+| Needs | `sudo apt install python3-xlib xvfb ffmpeg` | an NVIDIA card with `nvidia-settings`, `sudo apt install python3-xlib ffmpeg` and a [one-time setup](#second-monitor) |
 | Moving an open app | it closes and reopens there | you drag it, nothing closes |
 
 ## Echo desktop

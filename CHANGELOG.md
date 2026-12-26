@@ -1,5 +1,7 @@
 # Changelog
 
+What is new, in short. For how each thing works see [Every tab](docs/features.md) and the [guides](README.md#guides).
+
 ## 0.1.0
 
 The first public version.
